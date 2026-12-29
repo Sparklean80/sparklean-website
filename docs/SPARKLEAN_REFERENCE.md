@@ -2,7 +2,7 @@
 
 **Read this first** in any new Cursor chat about Sparklean Cleaning (`https://www.sparklean.co/`).
 
-Last updated: **2026-09-15** (`/customer-portal` landing type/spacing polish; Sign in without play icon; footer matches site `fcol` stack)
+Last updated: **2026-12-29** (`/customer-portal` Client App landing redesigned: split hero, sample phone, visit/invoice/message strip, iPhone/Android install steps)
 
 ---
 
@@ -266,6 +266,7 @@ Pattern: `/blog/{slug}` → `pages/blog/{slug}.html` (200 rewrite in `netlify.to
 | `sparklean-blog-article-page.css` | **Blog article template** |
 | `sparklean-blog-index-mobile.css` | Blog index mobile grid |
 | `contact-page.css` | Contact page specifics |
+| `customer-portal.css` | Client App landing (`/customer-portal`) |
 | `signalhouse-magazine.css` | Signal House only (private) |
 
 Homepage uses **large inline `<style>`** in `index.html` (including `#founder-message` founder video block).
@@ -486,9 +487,9 @@ Primary service + city CTAs use the durable href (not bare `/contact` self-links
 ## Workforce Vision relationship
 
 - Tony’s **proof infrastructure** product; Sparklean is **customer zero**
-- **Customer portal (live on marketing site):** `/customer-portal` → `pages/customer-portal.html` on this Netlify site (`sparklean.co`). Landing only: title **Your Sparklean client app**; copy **appointments, invoices, and messages**; gold **Sign in** → `/customer-portal/app/`; secondary **Install the app** → `/customer-portal/app/?help=install`; visible help phone; “Installation is optional.” No feature laundry list or install how-to on this page.
+- **Customer portal (live on marketing site):** `/customer-portal` → `pages/customer-portal.html` on this Netlify site (`sparklean.co`). Landing: **Your cleaning, all in one place.**; visits, invoices, and office messages; gold **Open Sparklean App** → `/customer-portal/app/`; **Add to my phone** → `#install`; sample phone screen; iPhone/Android install steps; office call bar. Styles: `css/customer-portal.css`.
   - **Client App (Sparklean OS):** `/customer-portal/app/` is a Netlify 200 proxy to `https://api.sparklean.co/customer-portal/app/` (Render). Auth is owned by Sparklean OS, not this repo.
-  - Existing customers only. Installation is optional; iPhone/Android steps live in the Client App install guide, not this landing.
+  - Existing customers only. Installation is optional. Landing steps match the Client App install guide; **Open the install page** goes to `/customer-portal/app/?help=install`.
 - Planned: commercial **Trust Shield** section on `/commercial-cleaning` + `/proof` links on commercial invoices
 - Planned: subtle footer link to workforcevisionai.com
 - **Do not** software-ify homepage or residential pages
