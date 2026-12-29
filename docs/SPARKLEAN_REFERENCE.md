@@ -2,7 +2,7 @@
 
 **Read this first** in any new Cursor chat about Sparklean Cleaning (`https://www.sparklean.co/`).
 
-Last updated: **2026-12-29** (`/customer-portal` phone mockup matched to the live Client App home screen)
+Last updated: **2026-12-29** (`/customer-portal` leads with property-care copy and client-facing app screens)
 
 ---
 
@@ -487,7 +487,7 @@ Primary service + city CTAs use the durable href (not bare `/contact` self-links
 ## Workforce Vision relationship
 
 - Tony’s **proof infrastructure** product; Sparklean is **customer zero**
-- **Customer portal (live on marketing site):** `/customer-portal` → `pages/customer-portal.html` on this Netlify site (`sparklean.co`). Landing: **Your cleaning, all in one place.**; visits, invoices, and office messages; gold **Open Sparklean App** → `/customer-portal/app/`; **Add to my phone** → `#install`; sample phone screen matched to the live Client App home (Confirmed visit, View visit, Request service, Message us, five-tab nav); iPhone/Android install steps; office call bar. Styles: `css/customer-portal.css`.
+- **Customer portal (live on marketing site):** `/customer-portal` → `pages/customer-portal.html` on this Netlify site (`sparklean.co`). Landing: **See how your property is cared for—even when you’re not there.**; property instructions, visit updates, approved photos, location-verified check-in, history, invoices, and Office messages; gold **Open Sparklean App** → `/customer-portal/app/`; **Add to my phone** → `#install`; Client App screens for home, service details, Experience, and invoices; iPhone/Android install steps; office call bar. Styles: `css/customer-portal.css`. Location checks confirm the phone is at the property, not cleaning quality. Motion and raw GPS stay internal.
   - **Client App (Sparklean OS):** `/customer-portal/app/` is a Netlify 200 proxy to `https://api.sparklean.co/customer-portal/app/` (Render). Auth is owned by Sparklean OS, not this repo.
   - Existing customers only. Installation is optional. Landing steps match the Client App install guide; **Open the install page** goes to `/customer-portal/app/?help=install`.
 - Planned: commercial **Trust Shield** section on `/commercial-cleaning` + `/proof` links on commercial invoices
