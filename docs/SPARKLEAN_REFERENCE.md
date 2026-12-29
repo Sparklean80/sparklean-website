@@ -2,7 +2,7 @@
 
 **Read this first** in any new Cursor chat about Sparklean Cleaning (`https://www.sparklean.co/`).
 
-Last updated: **2026-12-29** (`/customer-portal` Client App landing redesigned: split hero, sample phone, visit/invoice/message strip, iPhone/Android install steps)
+Last updated: **2026-12-29** (`/customer-portal` Client App landing redesigned; site footer chrome restored to match the rest of the marketing site)
 
 ---
 
