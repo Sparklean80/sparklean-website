@@ -75,7 +75,7 @@ for (const rel of NEW_PAGES) {
 assert(publishedCaseStudies().length === 0, "no published case studies without evidence");
 
 const why = read("pages/why-sparklean.html");
-assert(why.includes("consumer checklist") || why.includes("What to verify"), "why page has checklist");
+assert(why.includes('id="checklist"') && why.includes("Consumer checklist"), "why page has checklist");
 assert(why.includes("How Sparklean remains"), "why page has operating model");
 assert(why.includes("data-sparklean-intake-preset=\"recurringResidential\""), "why page recurring CTA");
 
