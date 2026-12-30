@@ -189,12 +189,20 @@ for (const rel of keyPages) {
  assert(html.includes(LOCKED_DESCRIPTION), `${rel} visible locked sentence`);
  }
 
-  // Homepage territory: Cape Coral present; banned geo phrases absent
+  // Homepage territory: five cities present. The approved hero paragraph may
+  // say "Naples and Southwest Florida"; elsewhere, including JSON-LD, the
+  // five-city limit on published territory still applies.
   if (rel === "index.html") {
-    assert(html.includes("Cape Coral"), "homepage mentions Cape Coral");
+    for (const city of SERVICE_AREA_NAMES) {
+      assert(html.includes(city), `homepage mentions ${city}`);
+    }
+    const heroCopy = html.match(/<p class="hero-benefit">[^<]*<\/p>/)?.[0] || "";
+    const outsideHeroCopy = heroCopy
+      ? html.replace(heroCopy, heroCopy.replace("Naples and Southwest Florida", ""))
+      : html;
     assert(
-      !/Southwest Florida|SW Florida|SW FL|Marco Island/i.test(html),
-      "homepage has no banned geo phrases"
+      !/Southwest Florida|SW Florida|SW FL|Marco Island/i.test(outsideHeroCopy),
+      "homepage has no banned geo phrases outside the approved hero wording"
     );
   }
 }
