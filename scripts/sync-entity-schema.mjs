@@ -72,65 +72,21 @@ function replaceAllLdJson(html, scriptHtml) {
  return stripped.replace(/<head[^>]*>/i, (m) => `${m}\n${scriptHtml}\n`);
 }
 
+// Keep in sync with the visible homepage FAQ in index.html.
 function homepageFaqs() {
  return [
- {
- "@type": "Question",
- name: "What cleaning services does Sparklean offer?",
- acceptedAnswer: {
- "@type": "Answer",
-        text: "Sparklean offers recurring residential cleaning, one-time deep cleans, move-in and move-out, commercial and janitorial, post-construction and final cleans, and specialized add-ons. City-specific house cleaning details live on each local service page.",
- },
- },
- {
- "@type": "Question",
- name: "Is Sparklean bonded, insured, and Workers' Comp covered?",
- acceptedAnswer: {
- "@type": "Answer",
- text: "Sparklean Cleaning LLC is a registered Florida business and carries general liability insurance, bonding, and active Workers' Compensation coverage.",
- },
- },
- {
- "@type": "Question",
- name: "Do I need to be home during the cleaning?",
- acceptedAnswer: {
- "@type": "Answer",
- text: "No. Many clients provide secure access instructions. Sparklean's uniformed, background-checked team arrives, cleans thoroughly, and secures your property when finished.",
- },
- },
- {
- "@type": "Question",
- name: "Does Sparklean bring its own cleaning supplies?",
- acceptedAnswer: {
- "@type": "Answer",
- text: "Yes. Sparklean arrives with its Sparklean Green Clean product line — eco-friendly, proprietary formulas for luxury environments.",
- },
- },
- {
- "@type": "Question",
- name: "What is the 24-Hour Happiness Guarantee?",
- acceptedAnswer: {
- "@type": "Answer",
- text: "If any aspect of your service does not meet expectations, contact Sparklean within 24 hours and the team returns at no extra charge.",
- },
- },
- {
- "@type": "Question",
- name: "How quickly can I get a quote or schedule?",
- acceptedAnswer: {
- "@type": "Answer",
- text: `Request a free quote online or call ${PHONE_DISPLAY}. Sparklean responds same-day and can typically schedule your first visit within 24 to 48 hours.`,
- },
- },
- {
- "@type": "Question",
- name: "What cities does Sparklean serve?",
- acceptedAnswer: {
- "@type": "Answer",
-        text: "Sparklean serves Naples, Bonita Springs, Estero, Fort Myers, and Cape Coral.",
- },
- },
- ];
+  ["What cleaning services does Sparklean provide?", "Sparklean provides residential cleaning, commercial janitorial services, school and facility cleaning, post-construction final cleans, vacation rental care, specialized one-time services, deep cleaning, and recurring care. Every service is scoped around the property and requested level of care."],
+  ["Can I book one cleaning without committing to recurring service?", "Yes. You may begin with a personalized one-time cleaning, deep cleaning, move-in or move-out service, post-construction cleaning, or another approved service. Recurring care is available when you decide it is right for your property."],
+  ["What affects the price of cleaning?", "Pricing depends on the property size, current condition, requested scope, cleaning frequency, access requirements, and any specialized areas or finishes. Sparklean provides a written personalized quote before service begins."],
+  ["Does Sparklean serve areas outside Naples?", "Yes. Sparklean serves Naples, Bonita Springs, Estero, Fort Myers, and Cape Coral. Availability may depend on the service type, project size, and scheduling requirements."],
+  ["Does Sparklean bring cleaning products and equipment?", "Yes. Sparklean arrives with professional products and equipment. Tell the team about preferred products, sensitive finishes, pets, allergies, or special instructions during the quote process."],
+  ["Is Sparklean insured and bonded?", "Yes. Sparklean Cleaning LLC is a registered Florida business and carries general liability insurance, bonding, and active Workers' Compensation coverage. Documentation is available when required."],
+  ["What is the 24-Hour Happiness Guarantee?", "If part of the completed service does not meet the agreed standard, contact Sparklean within 24 hours so the team can review the concern and, when covered by the guarantee, return to make it right."],
+  ["How does your team learn my property’s preferences?", "We document your agreed cleaning scope and property-specific instructions in Sparklean OS. Room videos and checklists give the team a reference for your spaces and priorities."],
+  ["What happens if a different cleaner comes?", "Your saved instructions stay with your property. A replacement cleaner can follow that guidance without asking you to explain everything again."],
+  ["Can I see updates when I’m away?", "The Sparklean App brings together available visit updates, approved photos, service history, and messages with our office."],
+  ["Do I have to download an app?", "No. You can open the Sparklean App in your browser or add it to your phone’s Home Screen. Our office remains available by phone."],
+ ].map(([name, text]) => ({ "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text } }));
 }
 
 const CANONICAL_SHARED_IDS = new Set([
