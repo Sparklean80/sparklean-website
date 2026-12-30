@@ -125,6 +125,14 @@ function buildDetailTableRows(rows) {
     .join("");
 }
 
+/** Status of the Office lead, shown above the request when that connection is on. */
+export function buildOfficeNoticeHtml({ text, url }) {
+  const link = url
+    ? ` <a href="${escapeLeadHtml(url)}" style="color:${T.goldLight};font-weight:bold;">Open in Sparklean Office</a>`
+    : "";
+  return `<p style="margin:0 0 18px 0;padding:12px 14px;border:1px solid ${T.borderGold};border-radius:4px;background:${T.sectionBg};font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:${T.textPrimary};">${escapeLeadHtml(text)}${link}</p>`;
+}
+
 /**
  * @param {object} p
  * @param {string} p.leadId
@@ -147,6 +155,7 @@ export function buildQuoteLeadHtmlEmail({
   detailRows,
   trackingMeta,
   logoUrl = LEAD_EMAIL_LOGO_URL,
+  officeNoticeHtml = "",
 }) {
   const tel = String(answers.phone || "").replace(/\D/g, "");
   const telHref = tel ? `tel:${tel}` : "tel:2398883588";
@@ -176,7 +185,7 @@ export function buildQuoteLeadHtmlEmail({
 <p style="margin:10px 0 0 0;font-family:Arial,sans-serif;font-size:12px;color:${T.textMeta};">Lead ID <span style="color:${T.gold};">${escapeLeadHtml(leadId)}</span> · ${escapeLeadHtml(submittedAtEst)}</p>
 ${trackingMeta ? `<p style="margin:8px 0 0 0;font-family:Arial,sans-serif;font-size:11px;color:${T.textMeta};">${escapeLeadHtml(trackingMeta)}</p>` : ""}
 </td></tr>
-<tr><td style="padding:20px 24px 8px 24px;">${tagsHtml}
+<tr><td style="padding:20px 24px 8px 24px;">${officeNoticeHtml}${tagsHtml}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:18px;">
 <tr><td style="font-family:Georgia,serif;font-size:13px;color:${T.gold};letter-spacing:.12em;text-transform:uppercase;padding-bottom:8px;border-bottom:1px solid ${T.borderGold};">Contact information</td></tr>
 <tr><td style="padding:14px 0 0 0;font-family:Arial,sans-serif;font-size:15px;line-height:1.7;color:${T.textPrimary};">
@@ -233,6 +242,7 @@ export function buildContactLeadHtmlEmail({
   cityArea,
   preferredTiming,
   message,
+  officeNoticeHtml = "",
 }) {
   const html = `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Contact lead</title></head>
@@ -244,7 +254,7 @@ export function buildContactLeadHtmlEmail({
 <h1 style="margin:0 0 12px 0;font-family:Georgia,serif;font-size:16px;letter-spacing:.12em;text-transform:uppercase;color:${T.gold};">Contact form</h1>
 <p style="margin:0;font-family:Arial,sans-serif;font-size:12px;color:${T.textMeta};">${escapeLeadHtml(trackingMeta)}</p>
 </td></tr>
-<tr><td style="padding:20px 24px;font-family:Arial,sans-serif;font-size:15px;line-height:1.7;color:${T.textPrimary};">
+<tr><td style="padding:20px 24px;font-family:Arial,sans-serif;font-size:15px;line-height:1.7;color:${T.textPrimary};">${officeNoticeHtml}
 <p style="margin:0 0 16px 0;"><strong style="color:${T.textPrimary};">${escapeLeadHtml(fullName)}</strong><br>
 <span style="color:${T.textSecondary};">${escapeLeadHtml(email)}</span><br>
 <span style="color:${T.textSecondary};">${escapeLeadHtml(phone)}</span></p>

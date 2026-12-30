@@ -38,7 +38,29 @@ export function renderQuoteSchema() {
   );
 }
 
+export const LABELS_PATH = path.join(root, "netlify/functions/lib/quote-labels.mjs");
+
+/** The wording visitors saw, so Office shows "Under 2,500" and not "lt2500". */
+export function renderQuoteLabels() {
+  const window = {};
+  vm.runInNewContext(fs.readFileSync(path.join(root, "js/serviceFlows.js"), "utf8"), { window });
+  const { flows } = window.SparkleanQuoteFlows;
+  const names = { innerCircleMembership: "innerCircle", referralIntro: "referral" };
+  const labels = {};
+  for (const [flow, list] of Object.entries(flows)) {
+    if (flow === "universal") continue;
+    labels[names[flow] || flow] = Object.fromEntries(
+      list.map((q) => [q.id, { label: q.label, ...(q.options ? { options: Object.fromEntries(q.options.map((o) => [o.value, o.label])) } : {}) }])
+    );
+  }
+  return (
+    "// AUTO-GENERATED from js/serviceFlows.js. Run: node scripts/generate-quote-schema.mjs\n" +
+    `export const QUOTE_LABELS = ${JSON.stringify(labels, null, 1)};\n`
+  );
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   fs.writeFileSync(SCHEMA_PATH, renderQuoteSchema());
-  console.log("Wrote netlify/functions/lib/quote-schema.mjs");
+  fs.writeFileSync(LABELS_PATH, renderQuoteLabels());
+  console.log("Wrote netlify/functions/lib/quote-schema.mjs and quote-labels.mjs");
 }

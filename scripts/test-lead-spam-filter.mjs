@@ -10,7 +10,7 @@ import { renderQuoteSchema, SCHEMA_PATH } from "./generate-quote-schema.mjs";
 
 process.env.SPARKLEAN_LEADS_MEMORY = "1";
 process.env.BREVO_API_KEY = "test-key";
-for (const k of ["OPENAI_API_KEY", "SPARKLEAN_SLACK_WEBHOOK_URL", "TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY", "SPARKLEAN_REVIEW_KEY"]) delete process.env[k];
+for (const k of ["OPENAI_API_KEY", "SPARKLEAN_SLACK_WEBHOOK_URL", "TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY", "SPARKLEAN_REVIEW_KEY", "SPARKLEAN_OFFICE_API_URL", "SPARKLEAN_OFFICE_LEADS_SECRET"]) delete process.env[k];
 console.log = console.warn = console.error = () => {};
 const out = (m) => process.stdout.write(m + "\n");
 

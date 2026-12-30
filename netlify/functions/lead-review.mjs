@@ -6,6 +6,18 @@ import { randomBytes } from "crypto";
 import { escapeLeadHtml as esc } from "./lib/lead-email-html.mjs";
 import { listHeld, loginAttemptAllowed, requestIp, resolveHeld, reviewKey, sendMail, signSession } from "./lib/lead-guard.mjs";
 import { hashToken, timingSafeEqualString } from "./lib/request-guard.mjs";
+import {
+  deliverOfficeLead,
+  listQueuedOfficeLeads,
+  markOfficeLeadEmailFailed,
+  officeHasLead,
+  officeLeadsConfig,
+  queuedLeadProblem,
+  queuedLeadRows,
+  removeQueuedOfficeLead,
+  retryQueuedOfficeLead,
+  withOfficeNotice,
+} from "./lib/office-leads.mjs";
 
 const COOKIE = "sl_review";
 const SESSION_MS = 12 * 60 * 60 * 1000;
@@ -71,6 +83,13 @@ function loginPage(msg = "", status = 200) {
 
 const NOTES = {
   released: "Sent to your inbox.",
+  office: "Added to Sparklean Office and sent to your inbox.",
+  queued: "Sent to your inbox. It will be added to Sparklean Office automatically once Office responds.",
+  officeonly: "Added to Sparklean Office. The notification email could not be sent.",
+  queuedonly: "The email could not be sent. This request will be added to Sparklean Office automatically once Office responds.",
+  retried: "Added to Sparklean Office.",
+  retryfailed: "Office still could not take this lead. It is kept here.",
+  retryoff: "The Office connection is switched off. The lead is kept here.",
   dismissed: "Removed from the list.",
   gone: "That message was already handled.",
   failed: "The email could not be sent. The message is still in the list.",
@@ -89,7 +108,27 @@ function card(d) {
 <dt>Request</dt><dd>${esc(d.summary)}</dd>
 ${(d.details || []).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
 <form class="row" method="post" action="/lead-review"><input type="hidden" name="id" value="${esc(d.id)}">
-<button class="primary" name="action" value="release">Send to inbox</button><button name="action" value="dismiss">Remove</button></form></article>`;
+<button class="primary" name="action" value="release">${d.officeLead && officeLeadsConfig() ? "Add to Office" : "Send to inbox"}</button><button name="action" value="dismiss">Remove</button></form></article>`;
+}
+
+function queuedCard(d, on) {
+  const state = d.expired ? "Automatic retries ended after 30 days" : d.stopped ? "Automatic retries stopped" : "Retrying automatically";
+  const [, ...rows] = queuedLeadRows(d.payload);
+  return `<article class="card"><h2>${esc(d.payload.full_name)}</h2>
+<div class="muted">${esc(when(d.payload.submitted_at))} · ${esc(d.attempts || 0)} ${d.attempts === 1 ? "attempt" : "attempts"}</div>
+<div><span class="tag">${esc(state)}</span>${d.emailFailed ? '<span class="tag">No notification email was sent</span>' : ""}</div>
+<p>${esc(queuedLeadProblem(d))}</p>
+<dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+<form class="row" method="post" action="/lead-review"><input type="hidden" name="id" value="${esc(d.id)}">
+${on ? '<button class="primary" name="action" value="retry">Retry now</button>' : ""}${d.stopped ? '<button name="action" value="discard">Remove</button>' : ""}</form></article>`;
+}
+
+function queuedSection(list) {
+  if (!list.length) return "";
+  const on = Boolean(officeLeadsConfig());
+  return `<h2>Not yet in Sparklean Office (${list.length})</h2>
+<p class="muted">${on ? "Retrying is safe. Office saves each request once." : "The Office connection is switched off. These requests are kept until it is back on."}</p>
+${list.map((d) => queuedCard(d, on)).join("")}<h2>Held for review</h2>`;
 }
 
 export default async (request, context) => {
@@ -122,16 +161,26 @@ export default async (request, context) => {
     if (!signedIn(request)) return loginPage("Please sign in again.", 401);
 
     if (action === "dismiss") return redirect(`/lead-review?n=${(await resolveHeld(f.get("id"), "dismissed")) ? "dismissed" : "gone"}`);
+    if (action === "retry") {
+      const r = await retryQueuedOfficeLead(f.get("id"));
+      return redirect(`/lead-review?n=${{ saved: "retried", failed: "retryfailed", off: "retryoff" }[r] || "gone"}`);
+    }
+    if (action === "discard") return redirect(`/lead-review?n=${(await removeQueuedOfficeLead(f.get("id"))) ? "dismissed" : "gone"}`);
     if (action === "release") {
       const claim = await resolveHeld(f.get("id"), "released");
       if (!claim) return redirect("/lead-review?n=gone");
+      const officeId = `review-${claim.item.id}`;
+      const office = await deliverOfficeLead(officeId, claim.item.createdAt, claim.item.officeLead);
       try {
-        await sendMail(claim.item.mail);
+        await sendMail(withOfficeNotice(claim.item.mail, office));
       } catch {
+        await markOfficeLeadEmailFailed(officeId, office);
+        if (officeHasLead(office)) return redirect(`/lead-review?n=${office.state === "saved" ? "officeonly" : "queuedonly"}`);
+        await removeQueuedOfficeLead(officeId).catch(() => {});
         await claim.restore();
         return redirect("/lead-review?n=failed");
       }
-      return redirect("/lead-review?n=released");
+      return redirect(`/lead-review?n=${office.state === "saved" ? "office" : office.state === "queued" ? "queued" : "released"}`);
     }
     return redirect("/lead-review");
   }
@@ -140,11 +189,12 @@ export default async (request, context) => {
   if (!signedIn(request)) return loginPage();
 
   const items = await listHeld();
+  const queued = await listQueuedOfficeLeads().catch(() => []);
   const note = Object.hasOwn(NOTES, url.searchParams.get("n") || "") ? NOTES[url.searchParams.get("n")] : "";
   return page(`<h1>Review list</h1>
 <p class="muted">These form submissions were held for a second look. They were not emailed and did not count as ad conversions. Messages are deleted after 30 days.</p>
 ${note ? `<p class="note" role="status">${esc(note)}</p>` : ""}
-${items.length ? items.map(card).join("") : "<p>Nothing is waiting for review.</p>"}
+${queuedSection(queued)}${items.length ? items.map(card).join("") : "<p>Nothing is waiting for review.</p>"}
 <form method="post" action="/lead-review"><button name="action" value="logout">Sign out</button></form>`);
 };
 

@@ -28,6 +28,15 @@ import { HELD, IN_PROGRESS, RATE_LIMITED, guardSubmission, invalidResponse, repl
 import { validateContact } from "./lib/lead-validation.mjs";
 import { shouldForceBrevoFail } from "./lib/preview-brevo-fail.mjs";
 import { buildContactLeadHtmlEmail } from "./lib/lead-email-html.mjs";
+import {
+  contactOfficeLead,
+  deliverOfficeLead,
+  markOfficeLeadEmailFailed,
+  officeHasLead,
+  officeLeadsConfig,
+  officeNoticeHtml,
+  withOfficeNoticeText,
+} from "./lib/office-leads.mjs";
 
 const MAX_BODY = 40_000;
 const PUBLIC_FAILURE =
@@ -232,6 +241,7 @@ export default async (request, context) => {
         phone,
         summary: `${serviceNeeded} · ${cityArea}`,
         details: [["Property", propertyType], ["Timing", preferredTiming], ["Message", message || "(none)"]],
+        ...(officeLeadsConfig() ? { officeLead: contactOfficeLead(valid.value) } : {}),
         mail: {
           subject: baseSubject,
           text: buildText("Released from the review list"),
@@ -274,6 +284,8 @@ export default async (request, context) => {
   let reportToken = created.reportToken;
 
   if (created.reconciliationRequired) {
+    const office = await deliverOfficeLead(lead.leadId, lead.createdAt, contactOfficeLead(valid.value));
+    if (officeHasLead(office)) return json(await replayResponse(lead));
     return json(
       {
         ok: false,
@@ -301,9 +313,13 @@ export default async (request, context) => {
   ].join(" · ");
 
   const subject = `${gate.flagForReview ? "[Please check] " : ""}${baseSubject}`.slice(0, 200);
-  const text = buildText(trackingMeta);
+  const office = await deliverOfficeLead(lead.leadId, lead.createdAt, contactOfficeLead(valid.value), {
+    needsReview: gate.flagForReview,
+  });
+  const text = withOfficeNoticeText(buildText(trackingMeta), office);
 
   const html = buildContactLeadHtmlEmail({
+    officeNoticeHtml: officeNoticeHtml(office),
     trackingMeta,
     fullName,
     email,
@@ -327,6 +343,8 @@ export default async (request, context) => {
     );
     if (delivery.reconciliationRequired || delivery.ambiguous) {
       await alertDeliveryAmbiguous({ leadId: lead.leadId, intakeSource: INTAKE_SOURCE.CONTACT_FORM });
+    }
+    if ((delivery.reconciliationRequired || delivery.ambiguous) && !officeHasLead(office)) {
       return json(
         {
           ok: false,
@@ -344,6 +362,28 @@ export default async (request, context) => {
       return json(gate.flagForReview ? HELD.body : await replayResponse(lead));
     }
   } catch (e) {
+    // When Office or its retry queue holds the lead, a failed notification does not fail the request.
+    if (officeHasLead(office)) {
+      console.error("[contact-submit] notification email failed", lead.leadId, e && e.message);
+      await markOfficeLeadEmailFailed(lead.leadId, office);
+    }
+    else return emailFailure(e, lead);
+  }
+
+  await notifySlackOptional({ leadId: lead.leadId, serviceNeeded, cityArea });
+
+  if (gate.flagForReview) return json(HELD.body, HELD.status);
+
+  return json({
+    ok: true,
+    leadId: lead.leadId,
+    reportToken,
+    idempotentReplay: Boolean(created.idempotentReplay),
+    receivedAt: new Date().toISOString(),
+  });
+};
+
+async function emailFailure(e, lead) {
     if (e instanceof OutboxPayloadConflictError || (e && e.code === "OUTBOX_PAYLOAD_CONFLICT")) {
       return json({ error: "OUTBOX_PAYLOAD_CONFLICT" }, 409);
     }
@@ -391,20 +431,7 @@ export default async (request, context) => {
       },
       500
     );
-  }
-
-  await notifySlackOptional({ leadId: lead.leadId, serviceNeeded, cityArea });
-
-  if (gate.flagForReview) return json(HELD.body, HELD.status);
-
-  return json({
-    ok: true,
-    leadId: lead.leadId,
-    reportToken,
-    idempotentReplay: Boolean(created.idempotentReplay),
-    receivedAt: new Date().toISOString(),
-  });
-};
+}
 
 // Netlify edge rate limit per visitor IP. Generous enough for shared networks and retries.
 export const config = {
