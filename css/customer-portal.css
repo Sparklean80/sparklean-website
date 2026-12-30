@@ -494,15 +494,11 @@
 }
 
 .cp-phone--compact {
-  width: min(100%, 260px);
+  width: min(100%, 286px);
 }
 
 .cp-phone--compact .cp-phone-screen {
-  min-height: 0;
-}
-
-.cp-phone--compact .cp-phone-app {
-  padding-bottom: 12px;
+  min-height: 620px;
 }
 
 .cp-phone-back {
@@ -571,7 +567,7 @@
 
 .cp-care-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(240px, 0.7fr);
+  grid-template-columns: minmax(0, 1.1fr) minmax(286px, 0.7fr);
   gap: clamp(24px, 5vw, 56px);
   align-items: center;
   padding: 28px 0;
@@ -837,8 +833,12 @@
     min-height: 600px;
   }
 
+  .cp-phone--compact {
+    width: min(100%, 268px);
+  }
+
   .cp-phone--compact .cp-phone-screen {
-    min-height: 0;
+    min-height: 600px;
   }
 
   .cp-care-row,
