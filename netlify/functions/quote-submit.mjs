@@ -25,7 +25,7 @@ import {
 } from "./lib/leads-store.mjs";
 import { alertDeliveryAmbiguous } from "./lib/conversion-alerts.mjs";
 import { assertSameSiteOrigin, rateLimitCheck } from "./lib/request-guard.mjs";
-import { deliverOfficeLead, markOfficeLeadEmailFailed, officeHasLead, officeLeadsConfig, officeNoticeHtml, quoteOfficeLead, withOfficeNoticeText } from "./lib/office-leads.mjs";
+import { deliverOfficeLead, markOfficeLeadEmailFailed, officeHasLead, officeIntake, officeLeadsConfig, officeNoticeHtml, quoteOfficeLead, withOfficeNoticeText } from "./lib/office-leads.mjs";
 import { HELD, IN_PROGRESS, RATE_LIMITED, guardSubmission, invalidResponse, replayResponse, requestIp } from "./lib/lead-guard.mjs";
 import { validateQuote } from "./lib/lead-validation.mjs";
 import { shouldForceBrevoFail } from "./lib/preview-brevo-fail.mjs";
@@ -761,6 +761,7 @@ export default async (request, context) => {
  context,
  body,
  materialHash,
+ material: officeLead ? material : null,
  contactId,
  text: freeText,
  names: [answers.fullName, answers.referredName],
@@ -803,8 +804,9 @@ export default async (request, context) => {
  campaign,
  consent: true,
  idempotencyKey: idemKey,
- materialHash,
+ materialHash: gate.materialHash || materialHash,
  material,
+ officeIntake: officeIntake(officeLead, gate.flagForReview),
  });
  } catch (e) {
  if (e instanceof IdempotencyMaterialConflictError || (e && e.code === "IDEMPOTENCY_MATERIAL_CONFLICT")) {
@@ -822,7 +824,7 @@ export default async (request, context) => {
  let reportToken = created.reportToken;
 
  if (created.reconciliationRequired) {
- if (officeHasLead(await deliverOfficeLead(leadId, lead.createdAt, officeLead))) return json(await replayResponse(lead));
+ if (officeHasLead(await deliverOfficeLead(leadId, lead.createdAt, officeLead, { intake: lead.officeIntake }))) return json(await replayResponse(lead));
  return json(
  {
  ok: false,
@@ -885,7 +887,7 @@ export default async (request, context) => {
  };
 
  // Office delivery runs alongside the summary so the visitor waits less.
- const officeDelivery = deliverOfficeLead(leadId, lead.createdAt, officeLead, { needsReview: gate.flagForReview });
+ const officeDelivery = deliverOfficeLead(leadId, lead.createdAt, officeLead, { needsReview: gate.flagForReview, intake: lead.officeIntake });
  let summary = await summarizeLead({
  serviceLabel,
  answers,

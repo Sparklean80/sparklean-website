@@ -52,6 +52,63 @@
     return apiPromise;
   }
 
+  /* One ID per request. Retries of the same answers reuse it until the request is accepted. */
+  var PENDING_MAX_AGE = 24 * 60 * 60 * 1000;
+  var CONTACT_FIELDS = ["fullName", "phone", "email", "propertyType", "serviceNeeded", "cityArea", "preferredTiming", "message", "consentContact", "consentMarketing"];
+
+  function newSubmissionId() {
+    var bytes = new Uint8Array(16);
+    var out = "";
+    var i;
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
+    else for (i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+    for (i = 0; i < 16; i++) out += (bytes[i] + 256).toString(16).slice(1);
+    return out;
+  }
+
+  function answersOf(action, payload) {
+    var out = [];
+    var k;
+    if (action === "quote") {
+      var a = payload.answers || {};
+      var keys = Object.keys(a).sort();
+      out.push(payload.intakePreset || "");
+      for (k = 0; k < keys.length; k++) out.push([keys[k], a[keys[k]]]);
+    } else {
+      for (k = 0; k < CONTACT_FIELDS.length; k++) out.push(payload[CONTACT_FIELDS[k]] || "");
+    }
+    return JSON.stringify(out);
+  }
+
+  // Only a fingerprint is kept in session storage, never the answers themselves.
+  function fingerprint(s) {
+    var h1 = 0x811c9dc5, h2 = 0x1b873593;
+    for (var i = 0; i < s.length; i++) {
+      h1 = Math.imul(h1 ^ s.charCodeAt(i), 0x01000193);
+      h2 = Math.imul(h2 ^ s.charCodeAt(i), 0x5bd1e995);
+    }
+    return (h1 >>> 0).toString(16) + "-" + (h2 >>> 0).toString(16) + "-" + s.length;
+  }
+
+  function pendingStore(action) {
+    var key = "sparklean_pending_" + action;
+    var mem = null;
+    return {
+      get: function () {
+        if (mem) return mem;
+        try { mem = JSON.parse(window.sessionStorage.getItem(key) || "null"); } catch (e) { mem = null; }
+        return mem;
+      },
+      set: function (v) {
+        mem = v;
+        try {
+          if (v) window.sessionStorage.setItem(key, JSON.stringify({ id: v.id, print: v.print, at: v.at }));
+          else window.sessionStorage.removeItem(key);
+        } catch (e) { /* private mode */ }
+      }
+    };
+  }
+
   function create(host, action) {
     var state = "idle"; // idle | off | loading | ready | failed
     var widget = null;
@@ -60,6 +117,7 @@
     var interactive = false;
     var waiters = [];
     var started = Date.now();
+    var pending = pendingStore(action);
 
     host.innerHTML = "";
     var note = document.createElement("p");
@@ -216,7 +274,16 @@
         else if (state === "ready" && !token) reset();
       },
       submit: function (url, payload) {
-        return attempt(url, payload, { verify: 0, wait: 0, net: 0 }).then(function (res) {
+        var print = fingerprint(answersOf(action, payload));
+        var p = pending.get();
+        if (!p || p.print !== print || Date.now() - p.at > PENDING_MAX_AGE) p = { id: newSubmissionId(), print: print, at: Date.now() };
+        if (!p.payload) {
+          p.payload = JSON.parse(JSON.stringify(payload));
+          p.payload.submissionId = p.id;
+        }
+        pending.set(p);
+        return attempt(url, p.payload, { verify: 0, wait: 0, net: 0 }).then(function (res) {
+          if ((res.ok && res.j.ok) || res.status === 409) pending.set(null);
           if (res.status === 429 && !res.j.error) {
             res.j = { code: "RATE_LIMITED", error: "We've received several requests from your connection. Please wait a few minutes and try again, or call us at " + PHONE + "." };
           } else if (res.status === 429) {

@@ -7,9 +7,11 @@
  * The queue lives in the site-wide Netlify Blobs store, so it survives restarts
  * and redeploys. Email is never needed for a retry.
  * Office keys every lead on external_id, so repeats never create a second lead.
+ * Office refuses the same external_id with different content, so every attempt
+ * for one submission carries the content of the first.
  */
 import { createHmac } from "crypto";
-import { GUARD_PREFIX, deleteLead, getRecord, listGuardRecords, nowMs, writeCas } from "./leads-store.mjs";
+import { GUARD_PREFIX, deleteLead, getLead, getRecord, listGuardRecords, nowMs, updateLead, writeCas } from "./leads-store.mjs";
 import { buildOfficeNoticeHtml } from "./lead-email-html.mjs";
 import { QUOTE_SCHEMA } from "./quote-schema.mjs";
 import { QUOTE_LABELS } from "./quote-labels.mjs";
@@ -46,7 +48,7 @@ export function officeLeadsConfig() {
 }
 
 export function signOfficeLead(secret, timestamp, body) {
-  return `v1=${createHmac("sha256", secret).update(`v1.${timestamp}.${body}`).digest("hex")}`;
+  return `v1=${createHmac("sha256", secret).update(`v1.${timestamp}.`).update(body).digest("hex")}`;
 }
 
 /* ---------- Mapping form answers ---------- */
@@ -172,7 +174,8 @@ export function quoteOfficeLead({ answers, isReferral, serviceLabel, intakePrese
 /* ---------- Delivery ---------- */
 
 async function post(config, payload, timeoutMs) {
-  const body = JSON.stringify(payload);
+  // The same bytes are signed and sent.
+  const body = Buffer.from(JSON.stringify(payload), "utf8");
   const timestamp = String(Math.floor(Date.now() / 1000));
   try {
     const res = await fetch(config.endpoint, {
@@ -191,9 +194,9 @@ async function post(config, payload, timeoutMs) {
       const url = safeUrl(data.office_url);
       return { ok: true, officeId: String(data.lead_id), url: url ? url.href : null };
     }
-    // 400, 413 and 422 mean Office will never accept this content. Everything else
+    // 400, 409, 413 and 422 mean Office will never accept this content. Everything else
     // (outage, wrong secret, intake switched off) can recover, so keep retrying.
-    return { ok: false, permanent: [400, 413, 422].includes(res.status), error: `http_${res.status}` };
+    return { ok: false, permanent: [400, 409, 413, 422].includes(res.status), error: `http_${res.status}` };
   } catch (e) {
     return { ok: false, permanent: false, error: e && e.name === "TimeoutError" ? "timeout" : "network" };
   }
@@ -201,8 +204,30 @@ async function post(config, payload, timeoutMs) {
 
 const nextDelay = (attempts) => BACKOFF_MINUTES[Math.min(attempts, BACKOFF_MINUTES.length) - 1] * MINUTE;
 
+/**
+ * Kept on the website's lead record from the start. These are the only values
+ * that can differ between attempts at one request. No personal details.
+ */
+export function officeIntake(lead, needsReview) {
+  if (!lead) return undefined;
+  return { needsReview: Boolean(needsReview), ...("source_page" in lead ? { sourcePage: lead.source_page } : {}) };
+}
+
+/** Remembers that Office has this submission, so a later retry does not resend it. */
+async function rememberSaved(id, result) {
+  try {
+    const lead = await getLead(id);
+    if (lead && lead.officeIntake && !lead.officeIntake.saved) {
+      await updateLead(id, { officeIntake: { ...lead.officeIntake, saved: { url: result.url } } });
+    }
+  } catch (e) {
+    console.error("[office-leads] could not record delivery", id, e && (e.code || e.message));
+  }
+}
+
 async function settle(key, entry, etag, result) {
   if (result.ok) {
+    await rememberSaved(entry.id, result);
     await deleteLead(key);
     return;
   }
@@ -223,9 +248,10 @@ async function settle(key, entry, etag, result) {
  * @returns {Promise<{ state: "off" | "saved" | "queued" | "failed", url?: string | null }>}
  * Never throws, so the email notification always gets its turn.
  */
-export async function deliverOfficeLead(id, submittedAt, lead, { needsReview = false } = {}) {
+export async function deliverOfficeLead(id, submittedAt, lead, { needsReview = false, intake = null } = {}) {
   const config = officeLeadsConfig();
   if (!config || !lead) return { state: "off" };
+  if (intake && intake.saved) return { state: "saved", url: intake.saved.url };
   const key = queueKey(id);
   let entry = null;
   let etag = null;
@@ -233,9 +259,10 @@ export async function deliverOfficeLead(id, submittedAt, lead, { needsReview = f
   const at = Date.parse(submittedAt);
   const payload = {
     ...lead,
+    ...(intake && "sourcePage" in intake ? { source_page: intake.sourcePage } : {}),
     external_id: id,
     submitted_at: new Date(Number.isFinite(at) ? at : now).toISOString(),
-    needs_review: Boolean(needsReview),
+    needs_review: Boolean(intake ? intake.needsReview : needsReview),
   };
   try {
     const fresh = {
@@ -269,6 +296,8 @@ export async function deliverOfficeLead(id, submittedAt, lead, { needsReview = f
       // A leftover entry is harmless: the retry gets the same lead back.
       console.error("[office-leads] queue update failed", id, e && (e.code || e.message));
     }
+  } else if (result.ok) {
+    await rememberSaved(id, result);
   }
   if (result.ok) return { state: "saved", url: result.url };
   return { state: etag && !result.permanent ? "queued" : "failed" };
@@ -372,6 +401,7 @@ export async function retryOfficeLeads({ alert, finalNotice, budgetMs = 14000, a
         if (!entry.stopped && !outage) {
           result = await post(config, entry.payload, RETRY_TIMEOUT_MS);
           if (result.ok) {
+            await rememberSaved(entry.id, result);
             await deleteLead(key);
             out.delivered++;
             continue;
@@ -438,6 +468,7 @@ export function queuedLeadProblem(entry) {
   if (e === "http_401") return "Office refused the connection. The shared leads secret may not match.";
   if (e === "http_503") return "Office is unavailable or lead intake is switched off.";
   if (e === "http_404") return "This version of Office does not accept website leads.";
+  if (e === "http_409") return "Office already has a lead with this ID and different details. Check Office before removing this one.";
   if (["http_400", "http_413", "http_422"].includes(e)) return `Office could not accept this submission (${e.slice(5)}).`;
   return e ? "Office did not respond." : "Waiting for the first attempt.";
 }

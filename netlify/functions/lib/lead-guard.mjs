@@ -7,6 +7,7 @@ import {
   GUARD_PREFIX,
   TRACKING_STATUS,
   deleteLead,
+  getIdempotentClaim,
   getIdempotentLeadId,
   getRecord,
   listGuardRecords,
@@ -46,6 +47,11 @@ export const HELD = { status: 200, body: { ok: true, accepted: true } };
 export const IN_PROGRESS = {
   status: 503,
   body: { ok: false, code: "IDEMPOTENCY_IN_FLIGHT", error: `We're still sending your request. Please try again in a moment, or call us at ${PHONE}.` },
+};
+
+const CONFLICT = {
+  status: 409,
+  body: { ok: false, code: "IDEMPOTENCY_MATERIAL_CONFLICT", error: "IDEMPOTENCY_MATERIAL_CONFLICT" },
 };
 
 export function invalidResponse(result) {
@@ -107,16 +113,39 @@ async function dedupeKey(form, materialHash) {
 
 const reviewRecordKey = (idemKey) => `${GUARD_PREFIX}review:${short(idemKey)}`;
 
+function exactJson(value) {
+  if (Array.isArray(value)) return `[${value.map(exactJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.keys(value).sort().filter((k) => value[k] !== undefined).map((k) => `${JSON.stringify(k)}:${exactJson(value[k])}`).join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
 /**
- * @returns {Promise<{ stop?: {status:number, body:object}, idemKey?: string, flagForReview?: boolean }>}
+ * The browser gives each request its own ID and keeps it across retries.
+ * Without one (an older cached page), same-content matching still applies.
  */
-export async function guardSubmission({ form, request, context, body, materialHash, contactId, text, names, buildHeld }) {
+function submissionKey(form, body) {
+  const id = body.submissionId;
+  return typeof id === "string" && /^[a-f0-9]{32}$/.test(id) ? `sub-${form}-${hashToken(id).slice(0, 48)}` : null;
+}
+
+/**
+ * Pass `material` to identify each request by the browser's submission ID.
+ * @returns {Promise<{ stop?: {status:number, body:object}, idemKey?: string, materialHash?: string, flagForReview?: boolean }>}
+ */
+export async function guardSubmission({ form, request, context, body, materialHash, material, contactId, text, names, buildHeld }) {
   const ip = requestIp(request, context);
   const ipId = short(`ip:${ip}`);
   const elapsedMs = typeof body.elapsedMs === "number" ? body.elapsedMs : null;
+  const subKey = material ? submissionKey(form, body) : null;
+  // Each distinct request counts toward the limits, even with identical content.
+  const countId = subKey ? short(subKey) : materialHash;
+  const boundHash = subKey ? hashToken(exactJson(material)) : materialHash;
+  const bound = subKey ? { materialHash: boundHash } : {};
 
-  if (!(await take(`iph:${ipId}`, materialHash, HOUR, LIMITS.ipHour))) return { stop: RATE_LIMITED };
-  if (!(await take(`ipd:${ipId}`, materialHash, DAY, LIMITS.ipDay))) return { stop: RATE_LIMITED };
+  if (!(await take(`iph:${ipId}`, countId, HOUR, LIMITS.ipHour))) return { stop: RATE_LIMITED };
+  if (!(await take(`ipd:${ipId}`, countId, DAY, LIMITS.ipDay))) return { stop: RATE_LIMITED };
 
   const check = await verifyTurnstile(body.turnstileToken, { request, ip, action: form });
   if (check.status === "retry") return { stop: VERIFY_RETRY };
@@ -124,29 +153,31 @@ export async function guardSubmission({ form, request, context, body, materialHa
   if (check.status === "missing" && body.turnstileUnavailable !== true) return { stop: VERIFY_RETRY };
   const unverified = check.status === "missing" || check.status === "unavailable";
 
-  if (contactId && !(await take(`c:${short(`c:${contactId.toLowerCase()}`)}`, materialHash, HOUR, LIMITS.contactHour))) {
+  if (contactId && !(await take(`c:${short(`c:${contactId.toLowerCase()}`)}`, countId, HOUR, LIMITS.contactHour))) {
     return { stop: RATE_LIMITED };
   }
 
-  const idemKey = await dedupeKey(form, materialHash);
-  if (await getRecord(reviewRecordKey(idemKey))) return { stop: HELD };
+  const idemKey = subKey || (await dedupeKey(form, materialHash));
+  const held = await getRecord(reviewRecordKey(idemKey));
+  if (held) return { stop: subKey && held.data.materialHash !== boundHash ? CONFLICT : HELD };
   // Already accepted once: let the idempotent path answer.
-  if (await getIdempotentLeadId(idemKey)) return { idemKey };
+  const claim = await getIdempotentClaim(idemKey);
+  if (claim) return subKey && claim.materialHash !== boundHash ? { stop: CONFLICT } : { idemKey, ...bound };
 
   const verdict = screenLead({ text, names, elapsedMs, unverified });
-  if (verdict.action === "accept") return { idemKey };
+  if (verdict.action === "accept") return { idemKey, ...bound };
   console.log(`[${form}-submit] ${verdict.action}`, verdict.score, verdict.reasons.join("; "));
   if (verdict.action === "drop") return { stop: HELD };
 
   if (check.status === "missing") {
-    if (!(await take(`uip:${ipId}`, materialHash, HOUR, LIMITS.unverifiedIpHour))) return { stop: RATE_LIMITED };
-    if (!(await take("uall", materialHash, DAY, LIMITS.unverifiedDay))) return { stop: VERIFY_RETRY };
+    if (!(await take(`uip:${ipId}`, countId, HOUR, LIMITS.unverifiedIpHour))) return { stop: RATE_LIMITED };
+    if (!(await take("uall", countId, DAY, LIMITS.unverifiedDay))) return { stop: VERIFY_RETRY };
   }
 
   // Without a review key nobody could open the list, so deliver with a marker.
-  if (!reviewKey()) return { idemKey, flagForReview: true };
+  if (!reviewKey()) return { idemKey, ...bound, flagForReview: true };
 
-  if (!(await take("review", materialHash, DAY, LIMITS.reviewDay))) return { stop: RATE_LIMITED };
+  if (!(await take("review", countId, DAY, LIMITS.reviewDay))) return { stop: RATE_LIMITED };
   const now = nowMs();
   try {
     await writeCas(
@@ -160,6 +191,7 @@ export async function guardSubmission({ form, request, context, body, materialHa
         score: verdict.score,
         reasons: verdict.reasons,
         ...buildHeld(),
+        ...bound,
       },
       null
     );
@@ -197,6 +229,7 @@ export async function resolveHeld(id, status) {
   if (!rec || rec.data.status !== "held") return null;
   // Keep a marker without personal details so a repeat stays suppressed.
   const marker = { id, status, createdAt: rec.data.createdAt, expiresAt: nowMs() + 2 * DAY };
+  if (rec.data.materialHash) marker.materialHash = rec.data.materialHash;
   try {
     await writeCas(key, marker, rec.etag);
   } catch (e) {
@@ -228,6 +261,11 @@ export async function purgeExpired() {
 
 export function signSession(exp) {
   return `${exp}.${createHmac("sha256", reviewKey()).update(`review:${exp}`).digest("hex")}`;
+}
+
+/** Token every review action must carry. Valid only for the session it was issued to. */
+export function reviewActionToken(session) {
+  return createHmac("sha256", reviewKey()).update(`review-action:${session}`).digest("hex");
 }
 
 export async function sendMail({ subject, html, text, replyTo }) {

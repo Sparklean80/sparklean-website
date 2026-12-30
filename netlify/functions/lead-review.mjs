@@ -1,10 +1,12 @@
 /**
  * /lead-review — protected list of held form submissions.
  * Sign in with SPARKLEAN_REVIEW_KEY (16+ characters). Closed when unset.
+ * The key is accepted only in a form POST. Every action needs a valid session,
+ * a same-site Origin, and a token issued for that session.
  */
 import { randomBytes } from "crypto";
 import { escapeLeadHtml as esc } from "./lib/lead-email-html.mjs";
-import { listHeld, loginAttemptAllowed, requestIp, resolveHeld, reviewKey, sendMail, signSession } from "./lib/lead-guard.mjs";
+import { listHeld, loginAttemptAllowed, requestIp, resolveHeld, reviewActionToken, reviewKey, sendMail, signSession } from "./lib/lead-guard.mjs";
 import { hashToken, timingSafeEqualString } from "./lib/request-guard.mjs";
 import {
   deliverOfficeLead,
@@ -63,11 +65,30 @@ input{font:inherit;padding:10px;width:100%;box-sizing:border-box;margin:8px 0 14
 
 const redirect = (to, extra = {}) => new Response(null, { status: 303, headers: headers({ Location: to, ...extra }) });
 
-function signedIn(request) {
-  const m = (request.headers.get("cookie") || "").match(new RegExp(`(?:^|;\\s*)${COOKIE}=(\\d+)\\.([a-f0-9]+)`));
-  if (!m || Number(m[1]) < Date.now()) return false;
-  return timingSafeEqualString(`${m[1]}.${m[2]}`, signSession(m[1]));
+const refused = (status = 403) => page('<p>Request refused. <a href="/lead-review">Open the review list again</a>.</p>', status);
+
+/** Returns the session value, or "" when the visitor is not signed in. */
+function session(request) {
+  const m = (request.headers.get("cookie") || "").match(new RegExp(`(?:^|;\\s*)${COOKIE}=((\\d{13})-[a-f0-9]{32})\\.([a-f0-9]{64})(?:;|$)`));
+  if (!m || Number(m[2]) < Date.now()) return "";
+  const value = `${m[1]}.${m[3]}`;
+  return timingSafeEqualString(value, signSession(m[1])) ? value : "";
 }
+
+function sameSite(request, url) {
+  const site = request.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin") return false;
+  try {
+    const origin = new URL(request.headers.get("origin") || "");
+    const local = origin.hostname === "127.0.0.1" || origin.hostname === "localhost";
+    return origin.host === url.host && (origin.protocol === "https:" || (local && origin.protocol === "http:"));
+  } catch {
+    return false;
+  }
+}
+
+const actionForm = (cls, token, inner) =>
+  `<form${cls ? ` class="${cls}"` : ""} method="post" action="/lead-review"><input type="hidden" name="token" value="${token}">${inner}</form>`;
 
 const cookie = (value, maxAge) => `${COOKIE}=${value}; Path=/lead-review; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
 
@@ -99,7 +120,7 @@ function when(iso) {
   return new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" });
 }
 
-function card(d) {
+function card(d, token) {
   const tel = String(d.phone || "").replace(/[^\d+]/g, "");
   return `<article class="card"><h2>${esc(d.name)}</h2>
 <div class="muted">${esc(when(d.createdAt))} · ${d.form === "quote" ? "Guided quote" : "Contact form"}</div>
@@ -107,11 +128,11 @@ function card(d) {
 <dl><dt>Contact</dt><dd><a href="tel:${esc(tel)}">${esc(d.phone)}</a> · <a href="mailto:${esc(encodeURIComponent(d.email))}">${esc(d.email)}</a></dd>
 <dt>Request</dt><dd>${esc(d.summary)}</dd>
 ${(d.details || []).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
-<form class="row" method="post" action="/lead-review"><input type="hidden" name="id" value="${esc(d.id)}">
-<button class="primary" name="action" value="release">${d.officeLead && officeLeadsConfig() ? "Add to Office" : "Send to inbox"}</button><button name="action" value="dismiss">Remove</button></form></article>`;
+${actionForm("row", token, `<input type="hidden" name="id" value="${esc(d.id)}">
+<button class="primary" name="action" value="release">${d.officeLead && officeLeadsConfig() ? "Add to Office" : "Send to inbox"}</button><button name="action" value="dismiss">Remove</button>`)}</article>`;
 }
 
-function queuedCard(d, on) {
+function queuedCard(d, on, token) {
   const state = d.expired ? "Automatic retries ended after 30 days" : d.stopped ? "Automatic retries stopped" : "Retrying automatically";
   const [, ...rows] = queuedLeadRows(d.payload);
   return `<article class="card"><h2>${esc(d.payload.full_name)}</h2>
@@ -119,34 +140,35 @@ function queuedCard(d, on) {
 <div><span class="tag">${esc(state)}</span>${d.emailFailed ? '<span class="tag">No notification email was sent</span>' : ""}</div>
 <p>${esc(queuedLeadProblem(d))}</p>
 <dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
-<form class="row" method="post" action="/lead-review"><input type="hidden" name="id" value="${esc(d.id)}">
-${on ? '<button class="primary" name="action" value="retry">Retry now</button>' : ""}${d.stopped ? '<button name="action" value="discard">Remove</button>' : ""}</form></article>`;
+${actionForm("row", token, `<input type="hidden" name="id" value="${esc(d.id)}">
+${on ? '<button class="primary" name="action" value="retry">Retry now</button>' : ""}${d.stopped ? '<button name="action" value="discard">Remove</button>' : ""}`)}</article>`;
 }
 
-function queuedSection(list) {
+function queuedSection(list, token) {
   if (!list.length) return "";
   const on = Boolean(officeLeadsConfig());
   return `<h2>Not yet in Sparklean Office (${list.length})</h2>
 <p class="muted">${on ? "Retrying is safe. Office saves each request once." : "The Office connection is switched off. These requests are kept until it is back on."}</p>
-${list.map((d) => queuedCard(d, on)).join("")}<h2>Held for review</h2>`;
+${list.map((d) => queuedCard(d, on, token)).join("")}<h2>Held for review</h2>`;
 }
 
 export default async (request, context) => {
+  try {
+    return await handle(request, context);
+  } catch {
+    // Fixed text only, so nothing from the request or configuration is logged.
+    console.error("[lead-review] request failed");
+    return page('<p>Something went wrong. <a href="/lead-review">Try again</a>.</p>', 500);
+  }
+};
+
+async function handle(request, context) {
   const key = reviewKey();
   if (!key) return page("<h1>Review list</h1><p>The review list is not set up yet.</p>", 503);
   const url = new URL(request.url);
 
   if (request.method === "POST") {
-    const origin = request.headers.get("origin");
-    if (origin) {
-      let host = "";
-      try {
-        host = new URL(origin).host;
-      } catch {
-        /* refused below */
-      }
-      if (host !== url.host && host !== request.headers.get("host")) return page("<p>Request refused.</p>", 403);
-    }
+    if (!sameSite(request, url) || url.search) return refused();
     const raw = await request.text();
     if (raw.length > 4000) return page("<p>Request refused.</p>", 413);
     const f = new URLSearchParams(raw);
@@ -155,11 +177,14 @@ export default async (request, context) => {
     if (action === "login") {
       if (!(await loginAttemptAllowed(requestIp(request, context)))) return loginPage("Too many attempts. Please try again later.", 429);
       if (!timingSafeEqualString(hashToken((f.get("key") || "").trim()), hashToken(key))) return loginPage("That access key is not correct.", 401);
-      return redirect("/lead-review", { "Set-Cookie": cookie(signSession(Date.now() + SESSION_MS), SESSION_MS / 1000) });
+      const id = `${Date.now() + SESSION_MS}-${randomBytes(16).toString("hex")}`;
+      return redirect("/lead-review", { "Set-Cookie": cookie(signSession(id), SESSION_MS / 1000) });
     }
-    if (action === "logout") return redirect("/lead-review", { "Set-Cookie": cookie("", 0) });
-    if (!signedIn(request)) return loginPage("Please sign in again.", 401);
+    const current = session(request);
+    if (!current) return loginPage("Please sign in again.", 401);
+    if (!timingSafeEqualString(f.get("token") || "", reviewActionToken(current))) return refused();
 
+    if (action === "logout") return redirect("/lead-review", { "Set-Cookie": cookie("", 0) });
     if (action === "dismiss") return redirect(`/lead-review?n=${(await resolveHeld(f.get("id"), "dismissed")) ? "dismissed" : "gone"}`);
     if (action === "retry") {
       const r = await retryQueuedOfficeLead(f.get("id"));
@@ -186,7 +211,13 @@ export default async (request, context) => {
   }
 
   if (request.method !== "GET") return new Response(null, { status: 405, headers: headers() });
-  if (!signedIn(request)) return loginPage();
+  // Only a known notice may appear in the address. Anything else, such as a pasted key, is dropped.
+  if ([...url.searchParams.keys()].some((k) => k !== "n") || (url.searchParams.has("n") && !Object.hasOwn(NOTES, url.searchParams.get("n")))) {
+    return redirect("/lead-review");
+  }
+  const current = session(request);
+  if (!current) return loginPage();
+  const token = reviewActionToken(current);
 
   const items = await listHeld();
   const queued = await listQueuedOfficeLeads().catch(() => []);
@@ -194,8 +225,8 @@ export default async (request, context) => {
   return page(`<h1>Review list</h1>
 <p class="muted">These form submissions were held for a second look. They were not emailed and did not count as ad conversions. Messages are deleted after 30 days.</p>
 ${note ? `<p class="note" role="status">${esc(note)}</p>` : ""}
-${queuedSection(queued)}${items.length ? items.map(card).join("") : "<p>Nothing is waiting for review.</p>"}
-<form method="post" action="/lead-review"><button name="action" value="logout">Sign out</button></form>`);
-};
+${queuedSection(queued, token)}${items.length ? items.map((d) => card(d, token)).join("") : "<p>Nothing is waiting for review.</p>"}
+${actionForm("", token, '<button name="action" value="logout">Sign out</button>')}`);
+}
 
 export const config = { path: "/lead-review" };

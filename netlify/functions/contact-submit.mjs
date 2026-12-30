@@ -31,6 +31,7 @@ import { buildContactLeadHtmlEmail } from "./lib/lead-email-html.mjs";
 import {
   contactOfficeLead,
   deliverOfficeLead,
+  officeIntake,
   markOfficeLeadEmailFailed,
   officeHasLead,
   officeLeadsConfig,
@@ -232,6 +233,7 @@ export default async (request, context) => {
       context,
       body,
       materialHash,
+      material: officeLeadsConfig() ? material : null,
       contactId: email,
       text: [message],
       names: [fullName],
@@ -266,8 +268,9 @@ export default async (request, context) => {
       campaign,
       consent: true,
       idempotencyKey: idemKey,
-      materialHash,
+      materialHash: gate.materialHash || materialHash,
       material,
+      officeIntake: officeLeadsConfig() ? officeIntake(contactOfficeLead(valid.value), gate.flagForReview) : undefined,
     });
   } catch (e) {
     if (e instanceof IdempotencyMaterialConflictError || (e && e.code === "IDEMPOTENCY_MATERIAL_CONFLICT")) {
@@ -284,7 +287,7 @@ export default async (request, context) => {
   let reportToken = created.reportToken;
 
   if (created.reconciliationRequired) {
-    const office = await deliverOfficeLead(lead.leadId, lead.createdAt, contactOfficeLead(valid.value));
+    const office = await deliverOfficeLead(lead.leadId, lead.createdAt, contactOfficeLead(valid.value), { intake: lead.officeIntake });
     if (officeHasLead(office)) return json(await replayResponse(lead));
     return json(
       {
@@ -315,6 +318,7 @@ export default async (request, context) => {
   const subject = `${gate.flagForReview ? "[Please check] " : ""}${baseSubject}`.slice(0, 200);
   const office = await deliverOfficeLead(lead.leadId, lead.createdAt, contactOfficeLead(valid.value), {
     needsReview: gate.flagForReview,
+    intake: lead.officeIntake,
   });
   const text = withOfficeNoticeText(buildText(trackingMeta), office);
 

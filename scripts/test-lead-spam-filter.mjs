@@ -213,7 +213,7 @@ assert.equal(items.length, 3);
 
 const call = (form, cookie = "", origin = "https://www.sparklean.co") =>
   review(new Request("https://www.sparklean.co/lead-review", form
-    ? { method: "POST", headers: { cookie, origin, "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(form).toString() }
+    ? { method: "POST", headers: { cookie, origin, "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token: guard.reviewActionToken(cookie.replace("sl_review=", "")), ...form }).toString() }
     : { headers: { cookie } }), { ip: "9.9.9.9" });
 assert.ok(!(await (await call()).text()).includes("Jane Smith"), "list is private");
 assert.equal((await call({ action: "release", id: items[0].id })).status, 401);

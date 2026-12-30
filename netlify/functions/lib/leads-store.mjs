@@ -796,6 +796,11 @@ export async function getIdempotentLeadId(idemKey) {
   return rec && rec.data && rec.data.leadId ? rec.data.leadId : null;
 }
 
+export async function getIdempotentClaim(idemKey) {
+  const rec = idemKey ? await getRecord(idemKeyFor(idemKey)) : null;
+  return rec && rec.data && rec.data.leadId ? rec.data : null;
+}
+
 /** @deprecated use claimIdempotency — kept for tests that only read */
 export async function putIdempotentLeadId(idemKey, leadId, materialHash = hashToken("legacy")) {
   return claimIdempotency(idemKey, leadId, materialHash);
@@ -1191,6 +1196,7 @@ export async function createLead(input) {
     failureReason: null,
     retryPayload: null,
     version: 1,
+    ...(input.officeIntake ? { officeIntake: input.officeIntake } : {}),
   };
   try {
     await writeLeadCas(lead, null);

@@ -3,7 +3,8 @@
  * Run: node scripts/test-office-leads.mjs
  */
 import assert from "node:assert/strict";
-import { createHmac } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
+import vm from "node:vm";
 import fs from "node:fs";
 import { renderQuoteLabels, LABELS_PATH } from "./generate-quote-schema.mjs";
 
@@ -11,7 +12,8 @@ const SECRET = "test-only-office-leads-secret-0123456789";
 process.env.SPARKLEAN_LEADS_MEMORY = "1";
 process.env.BREVO_API_KEY = "test-key";
 for (const k of ["OPENAI_API_KEY", "SPARKLEAN_SLACK_WEBHOOK_URL", "TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY", "SPARKLEAN_REVIEW_KEY", "SPARKLEAN_OFFICE_API_URL", "SPARKLEAN_OFFICE_LEADS_SECRET", "SPARKLEAN_LEAD_TO", "SPARKLEAN_OPS_EMAIL"]) delete process.env[k];
-console.log = console.warn = console.error = () => {};
+const logs = [];
+console.log = console.warn = console.error = console.info = (...a) => logs.push(a.map(String).join(" "));
 
 const guard = await import("../netlify/functions/lib/lead-guard.mjs");
 const store = await import("../netlify/functions/lib/leads-store.mjs");
@@ -25,6 +27,7 @@ const review = (await import("../netlify/functions/lead-review.mjs")).default;
 const retryMod = await import("../netlify/functions/office-leads-retry.mjs");
 
 let events, mails, saved, attempts, officeMode, brevoDown;
+let conflicts = 0;
 globalThis.fetch = async (url, opts) => {
   if (String(url).includes("api.brevo.com")) {
     events.push("email");
@@ -43,6 +46,11 @@ globalThis.fetch = async (url, opts) => {
   if (officeMode === "down") throw new TypeError("fetch failed");
   if (typeof officeMode === "number") return new Response("{}", { status: officeMode });
   const dup = saved.has(body.external_id);
+  // Office refuses the same ID with different content.
+  if (dup && JSON.stringify(saved.get(body.external_id)) !== JSON.stringify(body)) {
+    conflicts++;
+    return new Response('{"error":"submission_conflict"}', { status: 409 });
+  }
   saved.set(body.external_id, body);
   if (officeMode === "lost-reply") throw new TypeError("fetch failed");
   return new Response(JSON.stringify({ ok: true, lead_id: "abc", duplicate: dup, office_url: "https://office.example.com/leads/abc" }), { status: dup ? 200 : 201 });
@@ -306,6 +314,121 @@ brevoDown = true;
 officeMode = 422;
 assert.equal((await post(contactMod, contact())).status, 500);
 
+// Each new request from a returning customer is a new lead. Retries reuse it.
+const sid = () => randomBytes(16).toString("hex");
+for (const [mod, make, change] of [
+  [contactMod, contact, (b) => ({ ...b, message: "Something else entirely." })],
+  [quoteMod, quote, (b) => ({ ...b, answers: { ...b.answers, notesResidential: "Three dogs." } })],
+  [quoteMod, referral, (b) => ({ ...b, answers: { ...b.answers, referredName: "Other Person" } })],
+]) {
+  reset();
+  const a = { ...make(), submissionId: sid() };
+  const one = await post(mod, a);
+  assert.ok(one.ok && one.leadId, JSON.stringify(one));
+  const retry = await post(mod, { ...a, elapsedMs: 90000, submittedAt: "2020-01-01", sourceUrl: "https://www.sparklean.co/other" });
+  assert.ok(retry.idempotentReplay && retry.leadId === one.leadId);
+  assert.equal(saved.size, 1);
+  const b = { ...a, submissionId: sid() };
+  const two = await post(mod, b);
+  assert.ok(two.ok && two.leadId && two.leadId !== one.leadId && !two.idempotentReplay, "a new request is a new lead");
+  assert.equal(saved.size, 2);
+  assert.equal((await post(mod, b)).leadId, two.leadId);
+  assert.equal((await post(mod, change(a))).status, 409, "a reused ID with other content is refused");
+  assert.equal(saved.size, 2);
+
+  // Retry after the email failed, and after a lost reply from Office.
+  for (const mode of ["up", "lost-reply"]) {
+    reset();
+    officeMode = mode;
+    brevoDown = true;
+    const c1 = { ...make(), submissionId: sid() };
+    const x = await post(mod, c1);
+    officeMode = "up";
+    brevoDown = false;
+    const y = await post(mod, { ...c1, sourceUrl: "https://www.sparklean.co/other" });
+    assert.ok(y.ok && y.leadId === x.leadId);
+    assert.equal(saved.size, 1);
+    assert.equal((await queued()).length, 0);
+  }
+}
+reset();
+const burst = { ...contact(), submissionId: sid() };
+await Promise.all([post(contactMod, burst), post(contactMod, burst), post(contactMod, burst)]);
+assert.equal(saved.size, 1);
+
+// A retry keeps the first attempt's review flag and page, even when the queue entry is gone.
+reset();
+const flagged = { ...quote({ notesResidential: "We provide virtual assistants for your cleaning business." }), submissionId: sid() };
+officeMode = "lost-reply";
+brevoDown = true;
+await post(quoteMod, flagged);
+assert.equal(attempts[0].needs_review, true);
+for (const e of await queued()) await store.deleteLead(e.key);
+officeMode = "up";
+brevoDown = false;
+assert.ok((await post(quoteMod, { ...flagged, sourceUrl: "https://www.sparklean.co/other" })).ok);
+assert.deepEqual(attempts[1], attempts[0]);
+assert.equal(conflicts, 0, "no legitimate retry conflicted");
+
+// New IDs with identical content still count toward rate limits.
+reset();
+const flood = contact();
+const codes = [];
+for (let i = 0; i <= guard.LIMITS.contactHour; i++) codes.push((await post(contactMod, { ...flood, submissionId: sid() })).status);
+assert.equal(codes.at(-1), 429);
+
+// A conflict reported by Office stops automatic retries.
+reset();
+officeMode = 409;
+await post(contactMod, contact());
+[kept] = await queued();
+assert.ok(kept.data.stopped);
+assert.match(office.queuedLeadProblem(kept.data), /different details/);
+
+// The browser helper keeps one ID across retries and starts a new one after success.
+{
+  const sent = [];
+  const storage = new Map();
+  let replies = [];
+  const el = () => ({ style: {}, setAttribute() {}, appendChild() {} });
+  const load = () => {
+    const window = {
+      crypto: globalThis.crypto,
+      sessionStorage: { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v), removeItem: (k) => storage.delete(k) },
+    };
+    vm.runInNewContext(fs.readFileSync(new URL("../js/lead-guard.js", import.meta.url), "utf8"), {
+      window, document: { createElement: el }, setInterval, clearInterval, clearTimeout,
+      setTimeout: (fn, ms) => setTimeout(fn, ms > 5000 ? ms : 0),
+      fetch: async (url, o) => {
+        if (url === "/api/lead-config") return new Response("{}");
+        sent.push(JSON.parse(o.body));
+        const next = replies.shift() || 200;
+        if (next === "net") throw new TypeError("offline");
+        return new Response(JSON.stringify(next === 200 ? { ok: true } : { ok: false }), { status: next });
+      },
+    });
+    return window.SparkleanLeadGuard.create(el(), "quote");
+  };
+  let g = load();
+  const body = quote();
+  replies = ["net", "net", 500];
+  await assert.rejects(g.submit("/api/quote-submit", { ...body, submittedAt: "1" }));
+  await g.submit("/api/quote-submit", { ...body, submittedAt: "2" });
+  g = load(); // page reloaded before the retry
+  await g.submit("/api/quote-submit", { ...body, submittedAt: "3" });
+  assert.equal(sent.length, 4);
+  assert.match(sent[0].submissionId, /^[a-f0-9]{32}$/);
+  assert.equal(new Set(sent.map((s) => s.submissionId)).size, 1, "retries share one ID");
+  assert.equal(sent[2].submittedAt, "1", "an in-page retry resends the original request");
+  await g.submit("/api/quote-submit", body);
+  assert.notEqual(sent[4].submissionId, sent[0].submissionId, "the next request gets a new ID");
+  replies = [500];
+  await g.submit("/api/quote-submit", body);
+  assert.ok(![...storage.values()].join("").includes("Sam Lee"));
+  await g.submit("/api/quote-submit", quote({ notesResidential: "Edited." }));
+  assert.notEqual(sent[6].submissionId, sent[5].submissionId, "edited answers get a new ID");
+}
+
 // Spam never reaches Office until someone releases it.
 reset();
 const spam = "We provide virtual assistants for your cleaning business.";
@@ -314,15 +437,32 @@ r = await post(contactMod, contact({ message: spam }));
 assert.equal(attempts[0].needs_review, true);
 reset();
 process.env.SPARKLEAN_REVIEW_KEY = "review-key-for-tests-only";
-await post(contactMod, contact({ message: spam }));
+const heldBody = { ...contact({ message: spam }), submissionId: sid() };
+await post(contactMod, heldBody);
 assert.equal(attempts.length, 0);
+assert.equal((await post(contactMod, heldBody)).status, 200);
+assert.equal((await post(contactMod, { ...heldBody, message: "Different." })).status, 409);
 const [held] = await guard.listHeld();
-const call = (form, cookie = "") => review(new Request("https://www.sparklean.co/lead-review", { method: "POST", headers: { cookie, origin: "https://www.sparklean.co" }, body: new URLSearchParams(form).toString() }), { ip: "9.9.9.9" });
-const cookie = (await call({ action: "login", key: process.env.SPARKLEAN_REVIEW_KEY })).headers.get("set-cookie").split(";")[0];
+const KEY = process.env.SPARKLEAN_REVIEW_KEY;
+const send = (form, { cookie = "", headers = { origin: "https://www.sparklean.co" }, query = "" } = {}) =>
+  review(new Request("https://www.sparklean.co/lead-review" + query, { method: "POST", headers: { cookie, ...headers }, body: new URLSearchParams(form).toString() }), { ip: "9.9.9.9" });
+const get = (cookie = "", query = "") => review(new Request("https://www.sparklean.co/lead-review" + query, { headers: { cookie } }), { ip: "9.9.9.9" });
+const signIn = async () => {
+  const res = await send({ action: "login", key: KEY });
+  const set = res.headers.get("set-cookie");
+  assert.match(set, /HttpOnly; Secure; SameSite=Strict/);
+  assert.ok(!set.includes(KEY) && res.headers.get("location") === "/lead-review");
+  return set.split(";")[0];
+};
+const cookie = await signIn();
+const token = (await (await get(cookie)).text()).match(/name="token" value="([a-f0-9]{64})"/)[1];
+const call = (form, c = "") => send({ token, ...form }, { cookie: c });
+assert.equal((await post(contactMod, { ...heldBody, message: "Different." })).status, 409);
 const released = await call({ action: "release", id: held.id }, cookie);
 assert.match(released.headers.get("location"), /n=office/);
 assert.deepEqual(events, ["office", "email"]);
 assert.match(mails[0].htmlContent, /office\.example\.com\/leads\/abc/);
+assert.equal((await post(contactMod, { ...heldBody, message: "Different." })).status, 409);
 
 // Releasing during an outage with email down still queues the lead.
 reset();
@@ -347,5 +487,46 @@ officeMode = 422;
 r = await post(contactMod, contact());
 assert.match((await call({ action: "discard", id: r.leadId }, cookie)).headers.get("location"), /n=dismissed/);
 assert.equal((await queued()).length, 0);
+
+// The page and every action refuse anyone who is not signed in on this site.
+reset();
+await post(contactMod, contact({ message: spam }));
+const [held3] = await guard.listHeld();
+officeMode = 422;
+const stuck = (await post(contactMod, contact())).leadId;
+officeMode = "up";
+attempts = [];
+const otherCookie = await signIn();
+const expired = "sl_review=" + guard.signSession(`${Date.now() - 1000}-${sid()}`);
+const forged = cookie.slice(0, -1) + (cookie.endsWith("0") ? "1" : "0");
+for (const c of ["", expired, forged, "sl_review=" + KEY]) {
+  const html = await (await get(c)).text();
+  assert.ok(html.includes("Access key") && !html.includes("Jane Smith") && !html.includes('name="token"'));
+}
+const pasted = await get("", "?key=" + KEY);
+assert.equal(pasted.status, 303);
+assert.equal(pasted.headers.get("location"), "/lead-review");
+assert.equal((await get("", "?n=" + KEY)).headers.get("location"), "/lead-review");
+assert.equal((await send({ action: "login" }, { query: "?key=" + KEY })).status, 403);
+for (const method of ["PUT", "PATCH", "DELETE"]) {
+  assert.equal((await review(new Request("https://www.sparklean.co/lead-review", { method, headers: { cookie } }), {})).status, 405);
+}
+for (const [action, id] of [["retry", stuck], ["discard", stuck], ["release", held3.id], ["dismiss", held3.id], ["logout", ""]]) {
+  const form = { action, id, token };
+  for (const c of ["", expired, forged]) assert.equal((await send(form, { cookie: c })).status, 401, action);
+  assert.equal((await send({ action, id }, { cookie })).status, 403, action);
+  assert.equal((await send(form, { cookie: otherCookie })).status, 403, action);
+  for (const headers of [{}, { origin: "null" }, { origin: "https://evil.example" }, { origin: "http://www.sparklean.co" }, { origin: "https://www.sparklean.co", "sec-fetch-site": "cross-site" }]) {
+    assert.equal((await send(form, { cookie, headers })).status, 403, action);
+  }
+  await get(cookie, `?action=${action}&id=${id}`);
+}
+assert.equal(attempts.length, 0);
+assert.equal(mails.length, 1);
+assert.equal((await queued()).length, 1);
+assert.equal((await guard.listHeld()).length, 1);
+assert.ok(!(await view()).includes(KEY));
+assert.ok(!logs.join("\n").includes(KEY), "the review key is never logged");
+assert.match((await call({ action: "logout" }, cookie)).headers.get("set-cookie"), /Max-Age=0/);
 
 process.stdout.write("office leads: all checks passed\n");
