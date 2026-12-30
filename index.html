@@ -359,13 +359,31 @@ h1{font-size:clamp(1.8rem,7vw,2.4rem);}
   </a>
  </p>
  <div class="hero-content homepage-hero__content">
- <div class="hero-tag"><div class="hero-tag-line"></div><span>Professionally Managed Cleaning</span></div>
-    <h1><span class="h1-line">Full-Service Cleaning Company</span><br>in <em>Naples, Florida</em></h1>
- <p class="hero-benefit">Luxury-level care for homes, businesses, schools, construction projects, and managed properties.</p>
- <p class="hero-sub">Every service is delivered by known teams with professional supervision, accountability, and consistent standards.</p>
+ <style>
+ #home.hero .hero-content .hero-sub{margin-bottom:22px;}
+ #home.hero .hero-content .hero-btns a{justify-content:center;text-align:center;}
+ @media(min-width:768px){
+ #home.hero .hero-content h1,#home.hero .hero-content .hero-benefit,#home.hero .hero-content .hero-sub{text-shadow:0 1px 3px rgba(14,14,14,.55),0 2px 18px rgba(14,14,14,.6);}
+ }
+ @media(min-width:1025px){
+ #home.hero .hero-content h1{font-size:clamp(2.2rem,3.1vw,2.75rem);margin-bottom:18px;}
+ #home.hero .hero-content h1 em{white-space:nowrap;}
+ #home.hero .hero-content .hero-benefit{font-size:clamp(1.05rem,1.3vw,1.2rem);line-height:1.55;max-width:31em;}
+ #home.hero .hero-content .hero-sub{font-size:1.02rem;line-height:1.55;max-width:36em;margin-bottom:24px;}
+ }
+ @media(max-width:767px){
+ #home.hero .hero-content .hero-tag{margin-bottom:18px;}
+ #home.hero .hero-content .h1-line,#home.hero .hero-content h1 em{display:inline-block;text-wrap:balance;}
+ #home.hero .hero-content .hero-benefit{line-height:1.6;}
+ }
+ </style>
+ <div class="hero-tag"><div class="hero-tag-line"></div><span>Your Property. Our Commitment.</span></div>
+    <h1><span class="h1-line">Your Property Sets the Standard.</span><br><em>Our Team Has a Guide to Follow.</em></h1>
+ <p class="hero-benefit">Professional cleaning in Naples and Southwest Florida, powered by Sparklean OS. We document your home or facility room by room—with videos of your actual spaces, clear cleaning instructions, and checklists built around your property. Follow shared progress and review approved visit photos from your phone.</p>
+ <p class="hero-sub">Your preferences stay with your property—even when someone new joins the crew.</p>
     <div class="hero-btns">
  <a href="/contact?quote=1#quote-intake" class="btn-gold" data-sparklean-intake data-sparklean-event="quote_cta" data-sparklean-event-type="hero_primary">Request Your Personalized Quote</a>
- <a href="#services" class="btn-outline">Explore Our Cleaning Services</a>
+ <a href="/customer-portal" class="btn-outline">See How Sparklean OS Works</a>
  </div>
  </div>
 </section>
