@@ -520,11 +520,20 @@ h1{font-size:clamp(1.8rem,7vw,2.4rem);}
 </section>
 
 <section class="services" id="services">
+ <style>
+ #services .sec-h span,#services .sec-h em{display:block;text-wrap:balance;}
+ #services .home-quote-lead{font-size:1.05rem;color:rgba(249,247,243,.8);}
+ #services .svc-desc{font-size:1rem;line-height:1.75;max-width:36em;}
+ #services .svc-intents{gap:6px 0;}
+ #services .svc-intent{font-size:.62rem;letter-spacing:.12em;line-height:1.5;color:rgba(249,247,243,.68);}
+ #services .svc-intent:not(:last-child)::after{content:"·";margin:0 .8em;letter-spacing:0;color:var(--gold);}
+ @media(max-width:640px){#services .svc-card{padding-bottom:72px;}}
+ </style>
  <div class="svc-top">
  <div>
  <div class="eyebrow"><div class="ey-line"></div><span>Services</span></div>
- <h2 class="sec-h">Full-service cleaning for<br><em>every property type.</em></h2>
- <p class="home-quote-lead" style="margin-top:16px;margin-bottom:0;">Residential, commercial, schools and facilities, construction projects, vacation properties, and specialized one-time work — each scoped to the property and delivered with the same supervised standard.</p>
+ <h2 class="sec-h"><span>Different properties. Different priorities.</span> <em>The same care behind every service.</em></h2>
+ <p class="home-quote-lead" style="margin-top:16px;margin-bottom:0;">A family home, a busy workplace, a newly finished renovation—each needs its own cleaning plan. We define the work around your spaces, surfaces, and priorities, then give our team clear instructions to follow.</p>
  </div>
  </div>
  <div class="svc-grid svc-grid--five">
@@ -532,7 +541,7 @@ h1{font-size:clamp(1.8rem,7vw,2.4rem);}
  <div class="svc-bg" style="background-image:url('/images/cdn-migrated/69b21c9939e6441bc6975f7e_1000051963.jpeg-36ddec59-1200.webp')"></div>
  <div class="svc-num">01</div>
  <h3 class="svc-title">Residential Cleaning</h3>
- <p class="svc-desc">One-time, deep, move-in, move-out, and recurring cleaning for homes, condominiums, estates, and seasonal residences.</p>
+ <p class="svc-desc">Your home has its own routines, delicate finishes, and personal preferences. We build those details into the cleaning plan, whether you need a deep clean, a move-in reset, or ongoing care.</p>
  <div class="svc-intents"><span class="svc-intent">Recurring Care</span><span class="svc-intent">Deep Cleaning</span><span class="svc-intent">Move-In/Out</span></div>
  <div class="svc-arrow">→</div>
  </a>
@@ -540,7 +549,7 @@ h1{font-size:clamp(1.8rem,7vw,2.4rem);}
  <div class="svc-bg" style="background-image:url('/images/cdn-migrated/69b21daa92235defbf795917_1000052025--1-.JPG-cf98c3d0-1200.webp')"></div>
  <div class="svc-num">02</div>
  <h3 class="svc-title">Commercial &amp; Janitorial Cleaning</h3>
- <p class="svc-desc">Offices, dealerships, medical spaces, schools, facilities, common areas, and commercial properties that must remain presentation-ready.</p>
+ <p class="svc-desc">From reception areas to restrooms, different spaces serve different needs. Area-specific instructions and checklists help our team follow your agreed scope across offices, schools, dealerships, and facilities.</p>
  <div class="svc-intents"><span class="svc-intent">Offices</span><span class="svc-intent">Schools &amp; Facilities</span><span class="svc-intent">Janitorial</span></div>
  <div class="svc-arrow">→</div>
  </a>
@@ -548,24 +557,24 @@ h1{font-size:clamp(1.8rem,7vw,2.4rem);}
  <div class="svc-bg" style="background-image:url('/images/cdn-migrated/69b700932a9bb8e7dab16969_Untitled-design--6-.jpg-3c52826f-1200.webp')"></div>
  <div class="svc-num">03</div>
  <h3 class="svc-title">Post-Construction Cleaning</h3>
- <p class="svc-desc">Detailed final cleaning for renovations, remodels, new construction, and properties preparing for turnover or occupancy.</p>
- <div class="svc-intents"><span class="svc-intent">Remodels</span><span class="svc-intent">Final Cleans</span><span class="svc-intent">Turnover Preparation</span></div>
+ <p class="svc-desc">New finishes deserve careful attention. We define the final-cleaning scope around your project, documenting surface instructions and priority areas as your renovation or new construction prepares for handover.</p>
+ <div class="svc-intents"><span class="svc-intent">Renovations</span><span class="svc-intent">New Construction</span><span class="svc-intent">Final Cleans</span></div>
  <div class="svc-arrow">→</div>
  </a>
  <a href="/vacation-rental-cleaning" class="svc-card" data-sparklean-event="service_card_click" data-sparklean-event-type="vacation_rental">
  <div class="svc-bg" style="background-image:url('/images/cdn-migrated/69b21e37dc913e9e39c6e66b_1000051480.JPG-e261c045-1200.webp')"></div>
  <div class="svc-num">04</div>
  <h3 class="svc-title">Vacation Rental &amp; Property Care</h3>
- <p class="svc-desc">Turnover cleaning and ongoing property care for vacation rentals, seasonal homes, and guest-ready residences.</p>
- <div class="svc-intents"><span class="svc-intent">Turnovers</span><span class="svc-intent">Arrival Preparation</span><span class="svc-intent">Property Care</span></div>
+ <p class="svc-desc">Your property’s cleaning instructions stay available between visits, even when you are away. Turnover and seasonal cleaning follow an agreed plan, with shared updates and approved photos helping you stay informed.</p>
+ <div class="svc-intents"><span class="svc-intent">Turnovers</span><span class="svc-intent">Seasonal Homes</span><span class="svc-intent">Arrival Preparation</span></div>
  <div class="svc-arrow">→</div>
  </a>
  <a href="/specialized-cleaning" class="svc-card" data-sparklean-event="service_card_click" data-sparklean-event-type="specialized">
  <div class="svc-bg" style="background-image:url('/images/cdn-migrated/69b21cd7208efa44622d119d_unnamed.jpg-176c05a3-1200.webp')"></div>
  <div class="svc-num">05</div>
  <h3 class="svc-title">Specialized &amp; One-Time Cleaning</h3>
- <p class="svc-desc">Focused detail work and approved one-time services for properties that need more than a standard clean.</p>
- <div class="svc-intents"><span class="svc-intent">Detail Work</span><span class="svc-intent">One-Time</span><span class="svc-intent">Add-Ons</span></div>
+ <p class="svc-desc">Some properties need focused attention rather than a recurring plan. Tell us what needs care, and we’ll agree on the tasks, surface considerations, and scope before the work begins.</p>
+ <div class="svc-intents"><span class="svc-intent">Detail Cleaning</span><span class="svc-intent">One-Time Services</span><span class="svc-intent">Add-Ons</span></div>
  <div class="svc-arrow">→</div>
  </a>
  </div>
