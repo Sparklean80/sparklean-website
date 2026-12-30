@@ -314,7 +314,7 @@ footer{background:#0A0A0A;border-top:1px solid rgba(184,164,122,.12);padding:0;}
  <a href="#sparklean-contact-form" class="btn-outline">Send a Quick Message</a>
  </p>
  <noscript>
- <p class="cp-quote-landmark__noscript"><strong>JavaScript is off.</strong> Please use the contact form on this page or call <a href="tel:2398883588">(239) 888-3588</a>.</p>
+ <p class="cp-quote-landmark__noscript"><strong>JavaScript is off.</strong> Please call <a href="tel:2398883588">(239) 888-3588</a> or email <a href="mailto:info@sparklean.co">info@sparklean.co</a> to request a quote.</p>
  </noscript>
  </div>
  <div class="cp-grid">
@@ -326,16 +326,15 @@ footer{background:#0A0A0A;border-top:1px solid rgba(184,164,122,.12);padding:0;}
  <p>You are requesting membership consideration for Sparklean Inner Circle. Submitting this form starts a conversation about fit and availability — it does not guarantee acceptance.</p>
  </div>
  <h2 class="cp-form-title">Send a Quick <em>Message</em></h2>
- <p class="cp-form-lede">Share a short note with your property details. For a structured walkthrough of property type, timing, and scope, use <a href="#quote-intake">Start Guided Quote</a> above. Both reach the same Sparklean team.</p>
+ <p class="cp-form-lede">Share a short note with your property details. For a structured walkthrough of property type, timing, and scope, use <a href="#quote-intake">Start Guided Quote</a> above. Both reach the same Sparklean team. This form is for cleaning service requests only.</p>
 
- <form id="sparklean-contact-form" class="cp-form" name="sparklean-contact" method="POST" data-netlify="true" data-netlify-honeypot="bot-field" action="/contact?sent=1#contact-experience">
- <input type="hidden" name="form-name" value="sparklean-contact">
+ <form id="sparklean-contact-form" class="cp-form" name="sparklean-contact" method="POST" action="/contact#contact-experience">
  <input type="hidden" name="interest" id="cf-interest" value="">
  <input type="hidden" name="landingPage" id="cf-landing" value="">
  <input type="hidden" name="utmSource" id="cf-utm-source" value="">
  <input type="hidden" name="utmMedium" id="cf-utm-medium" value="">
  <input type="hidden" name="utmCampaign" id="cf-utm-campaign" value="">
- <div class="cp-hp">
+ <div class="cp-hp" aria-hidden="true">
  <label for="cf-bot">Do not fill this in:</label>
  <input id="cf-bot" name="bot-field" type="text" autocomplete="off" tabindex="-1" aria-hidden="true">
  </div>
@@ -347,11 +346,11 @@ footer{background:#0A0A0A;border-top:1px solid rgba(184,164,122,.12);padding:0;}
  </div>
  <div class="cp-field">
  <label for="cf-phone">Phone number</label>
- <input id="cf-phone" name="phone" type="tel" autocomplete="tel" maxlength="32" placeholder="(239) 555-0100" inputmode="tel">
+ <input id="cf-phone" name="phone" type="tel" autocomplete="tel" required maxlength="32" placeholder="(239) 555-0100" inputmode="tel">
  </div>
  <div class="cp-field">
  <label for="cf-email">Email address</label>
- <input id="cf-email" name="email" type="email" autocomplete="email" maxlength="160" placeholder="you@example.com">
+ <input id="cf-email" name="email" type="email" autocomplete="email" required maxlength="160" placeholder="you@example.com">
  </div>
  <div class="cp-field">
  <label for="cf-property">Property type</label>
@@ -368,11 +367,31 @@ footer{background:#0A0A0A;border-top:1px solid rgba(184,164,122,.12);padding:0;}
  </div>
  <div class="cp-field">
  <label for="cf-service">Service needed</label>
- <input id="cf-service" name="serviceNeeded" type="text" required maxlength="200" placeholder="e.g., recurring residential, post-construction, windows">
+ <select id="cf-service" name="serviceNeeded" required>
+ <option value="" disabled selected hidden>Select one</option>
+ <option value="Recurring residential cleaning">Recurring residential cleaning</option>
+ <option value="Deep cleaning">Deep cleaning</option>
+ <option value="Move-in / move-out cleaning">Move-in / move-out cleaning</option>
+ <option value="Vacation rental cleaning">Vacation rental cleaning</option>
+ <option value="Commercial / office cleaning">Commercial / office cleaning</option>
+ <option value="Hotel / resort cleaning">Hotel / resort cleaning</option>
+ <option value="Post-construction cleaning">Post-construction cleaning</option>
+ <option value="Windows / specialized cleaning">Windows / specialized cleaning</option>
+ <option value="Sparklean Inner Circle / recurring membership">Sparklean Inner Circle membership</option>
+ <option value="Other cleaning request">Other cleaning request</option>
+ </select>
  </div>
  <div class="cp-field">
  <label for="cf-city">City / area</label>
- <input id="cf-city" name="cityArea" type="text" required maxlength="120" placeholder="Naples, Estero, Fort Myers…">
+ <select id="cf-city" name="cityArea" required>
+ <option value="" disabled selected hidden>Select one</option>
+ <option value="Naples">Naples</option>
+ <option value="Bonita Springs">Bonita Springs</option>
+ <option value="Estero">Estero</option>
+ <option value="Fort Myers">Fort Myers</option>
+ <option value="Cape Coral">Cape Coral</option>
+ <option value="Other nearby Southwest Florida">Other nearby Southwest Florida area</option>
+ </select>
  </div>
  <div class="cp-field">
  <label for="cf-timing">Preferred timing</label>
@@ -408,6 +427,7 @@ footer{background:#0A0A0A;border-top:1px solid rgba(184,164,122,.12);padding:0;}
  </div>
  </div>
 
+ <div id="cf-guard"></div>
  <div class="cp-submit-wrap">
  <button type="submit" class="cp-submit">Request My Cleaning Quote</button>
  </div>
@@ -529,6 +549,7 @@ footer{background:#0A0A0A;border-top:1px solid rgba(184,164,122,.12);padding:0;}
  </div>
 </footer>
 
+<script src="/js/lead-guard.js"></script>
 <script>
 (function(){
  var hb=document.getElementById("hamburger");
@@ -644,12 +665,23 @@ footer{background:#0A0A0A;border-top:1px solid rgba(184,164,122,.12);padding:0;}
  if(nameEl) nameEl.focus();
  return false;
  }
- if(!phone && !email){
- if(errEl){errEl.hidden=false;errEl.textContent="Please provide a phone number or email so we can reach you.";}
+ if(!phone){
+ if(errEl){errEl.hidden=false;errEl.textContent="Please enter your phone number.";}
  if(phoneEl) phoneEl.focus();
  return false;
  }
- if(email && emailEl && !emailEl.checkValidity()){
+ var digits=phone.replace(/\D/g,"").length;
+ if(digits<10||digits>20){
+ if(errEl){errEl.hidden=false;errEl.textContent="Please enter a full phone number, including the area code.";}
+ if(phoneEl) phoneEl.focus();
+ return false;
+ }
+ if(!email){
+ if(errEl){errEl.hidden=false;errEl.textContent="Please enter your email address.";}
+ if(emailEl) emailEl.focus();
+ return false;
+ }
+ if(email && emailEl && (!emailEl.checkValidity()||!/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/.test(email))){
  if(errEl){errEl.hidden=false;errEl.textContent="Please enter a valid email address.";}
  emailEl.focus();
  return false;
@@ -666,11 +698,35 @@ footer{background:#0A0A0A;border-top:1px solid rgba(184,164,122,.12);padding:0;}
  return true;
  }
 
+ var guard=null;
+ var sending=false;
+ if(fm&&window.SparkleanLeadGuard){
+ guard=window.SparkleanLeadGuard.create(document.getElementById("cf-guard"),"contact");
+ fm.addEventListener("focusin",function(){guard.start();});
+ }
+ function sendContact(payload){
+ if(guard) return guard.submit("/api/contact-submit",payload);
+ payload.turnstileUnavailable=true;
+ return fetch("/api/contact-submit",{
+ method:"POST",
+ headers:{"Content-Type":"application/json"},
+ credentials:"same-origin",
+ body:JSON.stringify(payload)
+ }).then(function(r){
+ return r.text().then(function(t){
+ var j={};
+ try{j=t?JSON.parse(t):{};}catch(e){j={};}
+ return{ok:r.ok,j:j};
+ });
+ });
+ }
  if(fm){
  fm.addEventListener("submit",function(ev){
  ev.preventDefault();
+ if(sending) return;
  if(errEl){errEl.hidden=true;errEl.textContent="";}
  if(!validateContactForm()) return;
+ sending=true;
  var btn=fm.querySelector(".cp-submit");
  if(btn){btn.disabled=true;btn.textContent="Sending…";}
  applyAttributionFields();
@@ -687,22 +743,16 @@ footer{background:#0A0A0A;border-top:1px solid rgba(184,164,122,.12);padding:0;}
  if(ids.gclid)payload.gclid=ids.gclid;
  if(ids.gbraid)payload.gbraid=ids.gbraid;
  if(ids.wbraid)payload.wbraid=ids.wbraid;
- fetch("/.netlify/functions/contact-submit",{
- method:"POST",
- headers:{"Content-Type":"application/json"},
- credentials:"same-origin",
- body:JSON.stringify(payload)
- })
- .then(function(r){
- return r.text().then(function(t){
- var j={};
- try{j=t?JSON.parse(t):{};}catch(e){j={};}
- return{ok:r.ok,j:j};
- });
- })
+ sendContact(payload)
  .then(function(res){
+ if(res.ok&&res.j&&res.j.ok&&res.j.accepted&&!res.j.reportToken){
+ showThanks(false);
+ return;
+ }
  if(!res.ok||!res.j||!res.j.ok||!res.j.leadId||!res.j.reportToken){
- throw new Error("SUBMIT_FAIL");
+ var fail=new Error("SUBMIT_FAIL");
+ if(res.publicMessage) fail.publicMessage=res.publicMessage;
+ throw fail;
  }
  var leadId=String(res.j.leadId);
  var reportToken=String(res.j.reportToken);
@@ -741,8 +791,13 @@ footer{background:#0A0A0A;border-top:1px solid rgba(184,164,122,.12);padding:0;}
  }
  showThanks(true);
  })
- .catch(function(){
- if(errEl){errEl.hidden=false;errEl.textContent=PUBLIC_FAIL;}
+ .catch(function(err){
+ sending=false;
+ if(errEl){
+ errEl.hidden=false;
+ errEl.textContent=(err&&err.publicMessage)||PUBLIC_FAIL;
+ try{errEl.scrollIntoView({block:"center"});}catch(e3){}
+ }
  if(btn){btn.disabled=false;btn.textContent="Request My Cleaning Quote";}
  });
  });

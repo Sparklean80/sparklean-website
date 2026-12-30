@@ -2,7 +2,7 @@
 
 **Read this first** in any new Cursor chat about Sparklean Cleaning (`https://www.sparklean.co/`).
 
-Last updated: **2026-12-30** (Client Login renamed to Client App sitewide; `/customer-portal` mockups follow real app screens)
+Last updated: **2026-12-30** (Turnstile, rate limits, duplicate protection, and a review list for both lead forms)
 
 ---
 
@@ -406,6 +406,15 @@ Categories: residential, condo, luxury estate, move-in/out, airbnb, commercial o
 
 Contact page + homepage `#quote` use these flows → `netlify/functions/quote-submit.mjs` → Brevo transactional → `SPARKLEAN_LEAD_TO` (default `info@sparklean.co`).
 
+**Lead protection (2026-12-30):** Both forms post to `/api/contact-submit` and `/api/quote-submit` through `js/lead-guard.js`. The old `/.netlify/functions/*-submit` paths and the Netlify Forms fallback are gone. Shared gate: `netlify/functions/lib/lead-guard.mjs`.
+- **Turnstile:** `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` (Managed widget, hostname `sparklean.co`). Off until both are set. Widget appears only when a click is needed; expired tokens refresh and resend automatically. If the check can't load, the submission is held for review (capped at 3/hour per IP, 15/day total).
+- **Rate limits:** Netlify `config.rateLimit` 30/min per IP on each endpoint, plus durable limits of 20 distinct submissions/hour and 60/day per IP and 8/hour per email. Retries don't count.
+- **Duplicates:** the server derives the idempotency key from the content (about a one-day window). A repeat returns the same lead and sends no second email; a report token is reissued only if no conversion was recorded.
+- **Scoring:** `lead-spam-filter.mjs`. Keywords, links, and speed are signals only. Score 5+ is held. Dropped only for the trap field, or score 12+ with an automation signal.
+- **Review list:** `/lead-review`, protected by `SPARKLEAN_REVIEW_KEY`. "Send to inbox" or "Remove"; kept 30 days. `lead-review-digest` emails a daily count when new items arrive. Without the key, held mail is delivered as "[Please check]" with no conversion.
+- **Validation:** `lead-validation.mjs` enforces dropdown values and lengths. `quote-schema.mjs` is generated from `js/serviceFlows.js` during the build. Any area code is accepted.
+- Tests: `npm run test:lead-spam` (also runs in the build).
+
 **Sitewide header conversion (2026-08-18):** Sticky champagne Rewards bar — “SPARKLEAN REWARDS · Earn $5 in cleaning credit for every $100 spent. Learn More →” (cleaning credit, not cash back; no coin medallion). Consolidated crawlable `SERVICES` + `SERVICE AREAS` menus. Conversion hierarchy: Request a Quote (only filled primary) → phone always visible on desktop (incl. scrolled) → quiet Client App → Rewards info bar. Scrolled desktop: Services · Service Areas · Why Sparklean · Careers · Earn $5 Credit · phone · Request a Quote (About/Partners/Blog + Client App hidden). Tablet/mobile: compact Call + Quote in header/sticky CTA. Homepage hero proof card: 4.9★ Google Rating + 24-Hour Happiness Guarantee (cities stay in copy + Service Areas nav). Assets: `css/sparklean-site-header.css`, `js/sparklean-site-header.js`. Signal House excluded.
 
 **Naples city page SEO ownership (2026-08-18):** `/house-cleaning-naples` now owns the city query. Title/H1/schema: `House Cleaning Services in Naples, Florida`. Discretion/estates kept in supporting copy (Port Royal, Pelican Bay, Park Shore, Old Naples). Removed SWFL trust-card dilution and “maid service” marquee wording. Breadcrumb: Home → Residential Cleaning → Naples. CTA aligned to Build My Cleaning Plan. No UI redesign.
@@ -465,8 +474,8 @@ Two separate paths; **do not merge** and **do not double-submit**.
 
 | Path | Entry | Backend | Ads conversion |
 |------|--------|---------|----------------|
-| **Guided quote** | `/contact?quote=1#quote-intake` (also `&preset=recurringResidential` from residential/city CTAs). Opens overlay on load/refresh/new tab. Landmark `#quote-intake` + simple form remain if JS is delayed/off. | `POST /.netlify/functions/quote-submit` | Only after server returns `leadId` + `reportToken`, then `SparkleanAds.fireAndReportConversion` (exactly once per leadId) |
-| **Simple contact form** | Visible form on `/contact` (`#sparklean-contact-form`) | `POST /.netlify/functions/contact-submit` | Same gate: server `leadId` + `reportToken` → `fireAndReportConversion` |
+| **Guided quote** | `/contact?quote=1#quote-intake` (also `&preset=recurringResidential` from residential/city CTAs). Opens overlay on load/refresh/new tab. Landmark `#quote-intake` + simple form remain if JS is delayed/off. | `POST /api/quote-submit` | Only after server returns `leadId` + `reportToken`, then `SparkleanAds.fireAndReportConversion` (exactly once per leadId) |
+| **Simple contact form** | Visible form on `/contact` (`#sparklean-contact-form`) | `POST /api/contact-submit` | Same gate: server `leadId` + `reportToken` → `fireAndReportConversion` |
 
 **Never** fire a Google Ads conversion from: loading `?quote=1`, opening the intake, viewing thank-you/`?sent=1`, or analytics events like `paid_quote_started`.
 

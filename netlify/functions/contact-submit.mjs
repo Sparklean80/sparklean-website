@@ -1,5 +1,5 @@
 /**
- * Sparklean — POST /.netlify/functions/contact-submit
+ * Sparklean — POST /api/contact-submit
  * Server-accepted contact lead: Blob PENDING + Brevo → { ok, leadId, reportToken }.
  * reportToken returned once; only hash stored on Blob.
  */
@@ -23,18 +23,13 @@ import {
   DeliveryAmbiguousError,
 } from "./lib/leads-store.mjs";
 import { alertDeliveryAmbiguous } from "./lib/conversion-alerts.mjs";
-import {
-  assertSameSiteOrigin,
-  clientIp,
-  clipStr,
-  hashToken,
-  parseIdempotencyKey,
-  rateLimitCheck,
-} from "./lib/request-guard.mjs";
+import { assertSameSiteOrigin, clipStr, rateLimitCheck } from "./lib/request-guard.mjs";
+import { HELD, IN_PROGRESS, RATE_LIMITED, guardSubmission, invalidResponse, replayResponse, requestIp } from "./lib/lead-guard.mjs";
+import { validateContact } from "./lib/lead-validation.mjs";
 import { shouldForceBrevoFail } from "./lib/preview-brevo-fail.mjs";
 import { buildContactLeadHtmlEmail } from "./lib/lead-email-html.mjs";
 
-const MAX_BODY = 80_000;
+const MAX_BODY = 40_000;
 const PUBLIC_FAILURE =
   "We're having trouble submitting your request right now. Please call Sparklean directly at (239) 888-3588.";
 
@@ -62,14 +57,6 @@ function parseSender(fromRaw) {
     };
   }
   return { name: "Sparklean Cleaning", email: s || "info@sparklean.co" };
-}
-
-function parseFormBody(raw, contentType) {
-  if (contentType.includes("application/json")) return JSON.parse(raw);
-  const params = new URLSearchParams(raw);
-  const o = {};
-  for (const [k, v] of params.entries()) o[k] = v;
-  return o;
 }
 
 async function sendBrevo({ subject, html, text, request, replyToEmail }) {
@@ -142,8 +129,8 @@ export default async (request, context) => {
   const originGate = assertSameSiteOrigin(request);
   if (!originGate.ok) return json({ error: originGate.error }, originGate.status || 403);
 
-  const rl = rateLimitCheck(`contact:${clientIp(request)}`, { windowMs: 60_000, max: 12 });
-  if (!rl.ok) return json({ error: rl.error }, rl.status);
+  const rl = rateLimitCheck(`contact:${requestIp(request, context)}`, { windowMs: 60_000, max: 30 });
+  if (!rl.ok) return json(RATE_LIMITED.body, RATE_LIMITED.status);
 
   let raw;
   try {
@@ -153,38 +140,25 @@ export default async (request, context) => {
   }
   if (raw.length > MAX_BODY) return json({ error: "Payload too large" }, 413);
 
-  const contentType = request.headers.get("content-type") || "";
   let body;
   try {
-    body = parseFormBody(raw, contentType);
+    body = JSON.parse(raw);
   } catch {
     return json({ error: "Invalid body" }, 400);
   }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid body" }, 400);
 
   if (body["bot-field"] || body.botField) {
-    return json({ ok: true, leadId: "ignored", reportToken: "ignored" }, 200);
+    console.log("[contact-submit] drop trap field");
+    return json(HELD.body, HELD.status);
   }
 
-  const idemKey = parseIdempotencyKey(request, body);
-
-  const fullName = clipStr(body.fullName, 120);
-  const phone = clipStr(body.phone, 32);
-  const email = clipStr(body.email, 160);
-  const propertyType = clipStr(body.propertyType, 80);
-  const serviceNeeded = clipStr(body.serviceNeeded, 200);
-  const cityArea = clipStr(body.cityArea, 120);
-  const preferredTiming = clipStr(body.preferredTiming, 80);
-  const message = clipStr(body.message, 4000);
-  const consentContact =
-    body.consentContact === "yes" || body.consentContact === true || body.consentContact === "on";
-  const consentMarketing =
-    body.consentMarketing === "yes" || body.consentMarketing === true || body.consentMarketing === "on";
-
-  if (!fullName || !phone || !email || !propertyType || !serviceNeeded || !cityArea || !preferredTiming) {
-    return json({ error: "Missing required fields" }, 400);
+  const valid = validateContact(body);
+  if (!valid.ok) {
+    const r = invalidResponse(valid);
+    return json(r.body, r.status);
   }
-  if (!email.includes("@") || email.length > 160) return json({ error: "Invalid email" }, 400);
-  if (!consentContact) return json({ error: "Consent required" }, 400);
+  const { fullName, phone, email, propertyType, serviceNeeded, cityArea, preferredTiming, message, consentMarketing } = valid.value;
 
   let campaign = null;
   if (body.campaign && typeof body.campaign === "object") {
@@ -221,6 +195,59 @@ export default async (request, context) => {
   };
   const materialHash = canonicalMaterialHash(material);
 
+  const fields = { fullName, email, phone, propertyType, serviceNeeded, cityArea, preferredTiming, message };
+  const baseSubject = `Sparklean inquiry · Contact form · ${cityArea}`;
+  const buildText = (meta) =>
+    [
+      "SPARKLEAN — CONTACT FORM",
+      meta,
+      "",
+      `Name: ${fullName}`,
+      `Phone: ${phone}`,
+      `Email: ${email}`,
+      `Property: ${propertyType}`,
+      `Service: ${serviceNeeded}`,
+      `City / area: ${cityArea}`,
+      `Timing: ${preferredTiming}`,
+      `Marketing consent: ${consentMarketing ? "yes" : "no"}`,
+      "",
+      "Message:",
+      message || "(none)",
+    ].join("\n");
+
+  let gate;
+  try {
+    gate = await guardSubmission({
+      form: "contact",
+      request,
+      context,
+      body,
+      materialHash,
+      contactId: email,
+      text: [message],
+      names: [fullName],
+      buildHeld: () => ({
+        name: fullName,
+        email,
+        phone,
+        summary: `${serviceNeeded} · ${cityArea}`,
+        details: [["Property", propertyType], ["Timing", preferredTiming], ["Message", message || "(none)"]],
+        mail: {
+          subject: baseSubject,
+          text: buildText("Released from the review list"),
+          html: buildContactLeadHtmlEmail({ trackingMeta: "Released from the review list", ...fields }),
+          replyTo: email,
+        },
+      }),
+    });
+  } catch (e) {
+    console.error("[contact-submit] guard failed", e && (e.code || e.message));
+    return json({ error: PUBLIC_FAILURE }, 500);
+  }
+  if (gate.stop) return json(gate.stop.body, gate.stop.status);
+  const idemKey = gate.idemKey;
+  if (gate.flagForReview) campaign = null;
+
   let created;
   try {
     created = await createLeadAtomically({
@@ -237,7 +264,7 @@ export default async (request, context) => {
       return json({ error: "IDEMPOTENCY_MATERIAL_CONFLICT" }, 409);
     }
     if (e instanceof IdempotencyInFlightError || (e && e.code === "IDEMPOTENCY_IN_FLIGHT")) {
-      return json({ error: PUBLIC_FAILURE, code: "IDEMPOTENCY_IN_FLIGHT" }, 503);
+      return json(IN_PROGRESS.body, IN_PROGRESS.status);
     }
     console.error("[contact-submit] Blob create failed", e && e.code);
     return json({ error: PUBLIC_FAILURE }, 500);
@@ -261,13 +288,7 @@ export default async (request, context) => {
   }
 
   if (created.idempotentReplay && !created.needsDelivery) {
-    return json({
-      ok: true,
-      leadId: lead.leadId,
-      reportToken: null,
-      idempotentReplay: true,
-      receivedAt: new Date().toISOString(),
-    });
+    return json(gate.flagForReview ? HELD.body : await replayResponse(lead));
   }
 
   const trackingMeta = [
@@ -279,23 +300,8 @@ export default async (request, context) => {
     lead.wbraid ? `wbraid: present` : "wbraid: none",
   ].join(" · ");
 
-  const subject = `Sparklean inquiry · Contact form · ${cityArea}`.slice(0, 200);
-  const text = [
-    "SPARKLEAN — CONTACT FORM",
-    trackingMeta,
-    "",
-    `Name: ${fullName}`,
-    `Phone: ${phone}`,
-    `Email: ${email}`,
-    `Property: ${propertyType}`,
-    `Service: ${serviceNeeded}`,
-    `City / area: ${cityArea}`,
-    `Timing: ${preferredTiming}`,
-    `Marketing consent: ${consentMarketing ? "yes" : "no"}`,
-    "",
-    "Message:",
-    message || "(none)",
-  ].join("\n");
+  const subject = `${gate.flagForReview ? "[Please check] " : ""}${baseSubject}`.slice(0, 200);
+  const text = buildText(trackingMeta);
 
   const html = buildContactLeadHtmlEmail({
     trackingMeta,
@@ -309,7 +315,7 @@ export default async (request, context) => {
     message,
   });
 
-  const payloadHash = hashToken(`${subject}\n${text}`);
+  const payloadHash = materialHash;
   try {
     await ensureOutboxPending(lead.leadId, { payloadHash, channel: "brevo" });
     const delivery = await deliverOutbox(
@@ -335,7 +341,7 @@ export default async (request, context) => {
     }
     if (idemKey) await markClaimComplete(idemKey);
     if (delivery.duplicate && created.idempotentReplay) {
-      reportToken = null;
+      return json(gate.flagForReview ? HELD.body : await replayResponse(lead));
     }
   } catch (e) {
     if (e instanceof OutboxPayloadConflictError || (e && e.code === "OUTBOX_PAYLOAD_CONFLICT")) {
@@ -359,6 +365,7 @@ export default async (request, context) => {
         503
       );
     }
+    if (e && e.message === "OUTBOX_CAS_EXHAUSTED") return json(IN_PROGRESS.body, IN_PROGRESS.status);
     console.error("[contact-submit] email aborted", e && e.message);
     try {
       const box = await getOutbox(lead.leadId);
@@ -388,6 +395,8 @@ export default async (request, context) => {
 
   await notifySlackOptional({ leadId: lead.leadId, serviceNeeded, cityArea });
 
+  if (gate.flagForReview) return json(HELD.body, HELD.status);
+
   return json({
     ok: true,
     leadId: lead.leadId,
@@ -395,4 +404,10 @@ export default async (request, context) => {
     idempotentReplay: Boolean(created.idempotentReplay),
     receivedAt: new Date().toISOString(),
   });
+};
+
+// Netlify edge rate limit per visitor IP. Generous enough for shared networks and retries.
+export const config = {
+  path: "/api/contact-submit",
+  rateLimit: { windowLimit: 30, windowSize: 60, aggregateBy: ["ip", "domain"] },
 };

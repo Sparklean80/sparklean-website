@@ -698,6 +698,59 @@
  if (e.key === "Escape") close();
  }
 
+ var guard = null;
+ var guardPromise = null;
+ var QUOTE_ENDPOINT = "/api/quote-submit";
+
+ /** Loads the shared verification helper only when someone opens the form. */
+ function loadGuard() {
+ if (guardPromise) return guardPromise;
+ guardPromise = new Promise(function (resolve) {
+ function ready() {
+ if (!guard && window.SparkleanLeadGuard && root) {
+ guard = window.SparkleanLeadGuard.create(root.querySelector("[data-intake-guard]"), "quote");
+ }
+ resolve(guard);
+ }
+ function missing() {
+ guardPromise = null;
+ resolve(null);
+ }
+ if (window.SparkleanLeadGuard) return ready();
+ var s = document.createElement("script");
+ s.src = "/js/lead-guard.js";
+ s.onload = ready;
+ s.onerror = missing;
+ setTimeout(function () {
+ if (!guard) missing();
+ }, 8000);
+ document.head.appendChild(s);
+ });
+ return guardPromise;
+ }
+
+ function sendLead(payload) {
+ return loadGuard().then(function (g) {
+ if (g) return g.submit(QUOTE_ENDPOINT, payload);
+ payload.turnstileUnavailable = true;
+ return fetch(QUOTE_ENDPOINT, {
+ method: "POST",
+ headers: { "Content-Type": "application/json" },
+ body: JSON.stringify(payload),
+ }).then(function (r) {
+ return r.text().then(function (t) {
+ var j = {};
+ try {
+ j = t ? JSON.parse(t) : {};
+ } catch (e) {
+ j = {};
+ }
+ return { ok: r.ok, status: r.status, j: j };
+ });
+ });
+ });
+ }
+
  function submitLead() {
  if (submitting) return;
  submitting = true;
@@ -734,25 +787,14 @@
  intakePreset: paidMode ? "paidMinimum" : intakePreset || null,
  serviceLabel: F.categoryLabel(submitAnswers.serviceCategory || ""),
  };
- fetch("/.netlify/functions/quote-submit", {
- method: "POST",
- headers: { "Content-Type": "application/json" },
- body: JSON.stringify(payload),
- })
- .then(function (r) {
- return r.text().then(function (t) {
- var j = {};
- try {
- j = t ? JSON.parse(t) : {};
- } catch (e) {
- j = {};
- }
- return { ok: r.ok, status: r.status, j: j };
- });
- })
+ var trap = root.querySelector("[data-intake-trap]");
+ if (trap && trap.value) payload.botField = trap.value;
+ sendLead(payload)
  .then(function (res) {
  if (!res.ok) {
- throw new Error("INTAKE_FAIL");
+ var fail = new Error("INTAKE_FAIL");
+ if (res.publicMessage) fail.publicMessage = res.publicMessage;
+ throw fail;
  }
  var leadId = res.j && res.j.leadId ? String(res.j.leadId) : "";
  var reportToken = res.j && res.j.reportToken ? String(res.j.reportToken) : "";
@@ -848,11 +890,11 @@
  finishSuccessUi();
  });
  }
- trackingDelayed = true;
+ trackingDelayed = !(res.j && res.j.accepted);
  finishSuccessUi();
  })
- .catch(function () {
- root.querySelector("[data-intake-error]").textContent = INTAKE_FAILURE_MSG;
+ .catch(function (err) {
+ root.querySelector("[data-intake-error]").textContent = (err && err.publicMessage) || INTAKE_FAILURE_MSG;
  nextBtn.disabled = false;
  nextBtn.textContent = "Send request";
  submitting = false;
@@ -892,6 +934,9 @@
  '<div class="sq-intake__progress-track" aria-hidden="true"><span class="sq-intake__progress-fill" data-intake-progress-bar></span></div>' +
  '<p class="sq-intake__progress" data-intake-progress></p>' +
  '<div class="sq-intake__body" data-intake-step></div>' +
+ '<div data-intake-guard style="flex-shrink:0"></div>' +
+ '<div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">' +
+ '<input type="text" name="bot-field" data-intake-trap tabindex="-1" autocomplete="off"></div>' +
  '<p class="sq-intake__err" data-intake-error role="alert"></p>' +
  '<div class="sq-intake__foot">' +
  '<a class="sq-intake__callstrip" href="tel:+12398883588">Call Sparklean · (239) 888-3588</a>' +
@@ -1032,6 +1077,10 @@
  root.classList.add("is-open");
  document.body.classList.add("sq-intake-open");
  document.addEventListener("keydown", onKey);
+ root.querySelector("[data-intake-trap]").value = "";
+ loadGuard().then(function (g) {
+ if (g) g.restart();
+ });
  applySkipsForward();
  if (window.SparkleanEvents && typeof window.SparkleanEvents.track === "function") {
  if (intakePreset === "referral") {

@@ -21,6 +21,7 @@ function assert(cond, msg) {
 
 const intakeSrc = fs.readFileSync(path.join(root, "js/quote-intake.js"), "utf8");
 const flowsSrc = fs.readFileSync(path.join(root, "js/serviceFlows.js"), "utf8");
+const guardSrc = fs.readFileSync(path.join(root, "js/lead-guard.js"), "utf8");
 const adsSrc = fs.readFileSync(path.join(root, "js/sparklean-ads.js"), "utf8");
 const eventsSrc = fs.readFileSync(path.join(root, "js/sparklean-events.js"), "utf8");
 const portalHtml = fs.readFileSync(path.join(root, "pages/customer-portal.html"), "utf8");
@@ -37,8 +38,8 @@ assert(
 );
 assert(/class="nav-btn"[^>]*data-sparklean-intake/.test(residentialHtml), "residential nav-btn has data-sparklean-intake");
 assert(
-  contactHtml.includes('id="sparklean-contact-form"') && contactHtml.includes("data-netlify"),
-  "contact Netlify form preserved for organic"
+  contactHtml.includes('id="sparklean-contact-form"') && !contactHtml.includes("data-netlify"),
+  "contact form preserved and submits only through the protected endpoint"
 );
 assert(contactHtml.includes('id="quote-intake"'), "contact has #quote-intake landmark");
 assert(
@@ -128,6 +129,7 @@ function makeWindow(url, ua, opts) {
   if (fs.existsSync(attrPath)) window.eval(fs.readFileSync(attrPath, "utf8"));
   window.eval(adsSrc);
   window.eval(flowsSrc);
+  window.eval(guardSrc);
   window.eval(intakeSrc);
   return window;
 }

@@ -200,8 +200,8 @@ try {
     fullName: "Test User",
     phone: "2395550100",
     email: "test@example.com",
-    propertyType: "home",
-    serviceNeeded: "residential",
+    propertyType: "house",
+    serviceNeeded: "Recurring residential cleaning",
     cityArea: "Naples",
     preferredTiming: "flexible",
     consentContact: "yes",
@@ -236,7 +236,8 @@ try {
     assert(cj.ok && qj.ok, "both ok when both 200");
     assert(cj.leadId === qj.leadId, "simultaneous identical contact → same leadId");
     assert(brevoCalls === 1, `exactly one Brevo send (got ${brevoCalls})`);
-    assert((await getIdempotentLeadId(sharedIdem)) === cj.leadId, "one idempotency record");
+    const again = await (await contactHandler(mkReq({ ...contactBody, idempotencyKey: "another-key-123" }), {})).json();
+    assert(again.leadId === cj.leadId, "repeat submission maps to the same lead");
     assert(Boolean(await getLead(cj.leadId)), "exactly one lead record exists");
   } else {
     const okBody = cr.status === 200 ? cj : qj;

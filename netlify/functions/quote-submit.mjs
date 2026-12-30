@@ -1,5 +1,5 @@
 /**
- * Sparklean — POST /.netlify/functions/quote-submit
+ * Sparklean — POST /api/quote-submit
  * Outbound only: Netlify function → Brevo transactional API → your inbox (e.g. info@sparklean.co).
  * Structured lead body is authoritative; optional OpenAI summary never blocks email.
  * Creates a PENDING Blob lead before Brevo; client reports BROWSER_SENT / OFFLINE_QUEUED.
@@ -24,17 +24,13 @@ import {
  DeliveryAmbiguousError,
 } from "./lib/leads-store.mjs";
 import { alertDeliveryAmbiguous } from "./lib/conversion-alerts.mjs";
-import {
- assertSameSiteOrigin,
- clientIp,
- hashToken,
- parseIdempotencyKey,
- rateLimitCheck,
-} from "./lib/request-guard.mjs";
+import { assertSameSiteOrigin, rateLimitCheck } from "./lib/request-guard.mjs";
+import { HELD, IN_PROGRESS, RATE_LIMITED, guardSubmission, invalidResponse, replayResponse, requestIp } from "./lib/lead-guard.mjs";
+import { validateQuote } from "./lib/lead-validation.mjs";
 import { shouldForceBrevoFail } from "./lib/preview-brevo-fail.mjs";
 import { buildQuoteLeadHtmlEmail, partitionQuoteIntakeRows } from "./lib/lead-email-html.mjs";
 
-const MAX_BODY = 120_000;
+const MAX_BODY = 60_000;
 
 /** Shown in the intake UI on any server/email failure — luxury calm, no technical detail. */
 const PUBLIC_EMAIL_FAILURE =
@@ -661,8 +657,8 @@ export default async (request, context) => {
  const originGate = assertSameSiteOrigin(request);
  if (!originGate.ok) return json({ error: originGate.error }, originGate.status || 403);
 
- const rl = rateLimitCheck(`quote:${clientIp(request)}`, { windowMs: 60_000, max: 12 });
- if (!rl.ok) return json({ error: rl.error }, rl.status);
+ const rl = rateLimitCheck(`quote:${requestIp(request, context)}`, { windowMs: 60_000, max: 30 });
+ if (!rl.ok) return json(RATE_LIMITED.body, RATE_LIMITED.status);
 
  let raw;
  try {
@@ -678,23 +674,22 @@ export default async (request, context) => {
  } catch {
  return json({ error: "Invalid JSON" }, 400);
  }
+ if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid body" }, 400);
 
- const idemKey = parseIdempotencyKey(request, body);
+ if (body["bot-field"] || body.botField) {
+ console.log("[quote-submit] drop trap field");
+ return json(HELD.body, HELD.status);
+ }
 
- const answers = body.answers;
- if (!answers || typeof answers !== "object") return json({ error: "Missing answers" }, 400);
-
- const isReferral =
- answers.serviceCategory === "referral" ||
- answers.leadSource === "referral" ||
- body.intakePreset === "referral";
+ const valid = validateQuote(body);
+ if (!valid.ok) {
+ const r = invalidResponse(valid);
+ return json(r.body, r.status);
+ }
+ const { answers, isReferral, serviceLabel, intakePreset, freeText } = valid.value;
+ const contactId = answers.email || answers.phone || answers.referredEmail || answers.referredPhone;
 
  if (isReferral) {
- answers.serviceCategory = "referral";
- answers.leadSource = "referral";
- if (!answers.location || !String(answers.location).trim()) {
-      answers.location = "five service cities (referral)";
- }
  const referralRequired = ["fullName", "referredName", "referralType", "referralPermission", "referralConsent"];
  for (const k of referralRequired) {
  if (typeof answers[k] !== "string" || !answers[k].trim()) {
@@ -719,16 +714,9 @@ export default async (request, context) => {
  if (!answers.email || String(answers.email).includes("sparklean.invalid")) {
  answers.email = answers.referredEmail || answers.email || "referral@sparklean.co";
  }
- } else {
- const required = ["fullName", "phone", "email", "location", "serviceCategory"];
- for (const k of required) {
- if (typeof answers[k] !== "string" || !answers[k].trim()) {
- return json({ error: `Missing or invalid: ${k}` }, 400);
- }
- }
  }
 
- const submittedAt = typeof body.submittedAt === "string" ? body.submittedAt : new Date().toISOString();
+ const submittedAt = new Date().toISOString();
  const sourceUrl = typeof body.sourceUrl === "string" ? body.sourceUrl.slice(0, 2000) : "";
  const landingPage =
  typeof body.landingPage === "string" && body.landingPage.trim()
@@ -737,10 +725,7 @@ export default async (request, context) => {
  const referrer = typeof body.referrer === "string" ? body.referrer.slice(0, 2000) : "";
  const deviceType = typeof body.deviceType === "string" ? body.deviceType.slice(0, 80) : "";
  const userAgent = typeof body.userAgent === "string" ? body.userAgent.slice(0, 500) : "";
- const campaign = body.campaign && typeof body.campaign === "object" && !Array.isArray(body.campaign) ? body.campaign : null;
- const intakePreset =
- typeof body.intakePreset === "string" && body.intakePreset.trim() ? body.intakePreset.trim().slice(0, 80) : null;
-
+ let campaign = body.campaign && typeof body.campaign === "object" && !Array.isArray(body.campaign) ? body.campaign : null;
  const intakeEntryUrl =
  typeof body.intakeEntryUrl === "string" && body.intakeEntryUrl.trim()
  ? body.intakeEntryUrl.trim().slice(0, 2000)
@@ -749,11 +734,6 @@ export default async (request, context) => {
  typeof body.submitPageUrl === "string" && body.submitPageUrl.trim()
  ? body.submitPageUrl.trim().slice(0, 2000)
  : "";
-
- const serviceLabel =
- typeof body.serviceLabel === "string" && body.serviceLabel.trim()
- ? body.serviceLabel.trim()
- : answers.serviceCategory;
 
  const receiptId =
  (context && context.requestId) ||
@@ -767,6 +747,47 @@ export default async (request, context) => {
  intakeSource: INTAKE_SOURCE.GUIDED_INTAKE,
  };
  const materialHash = canonicalMaterialHash(material);
+
+ let gate;
+ try {
+ gate = await guardSubmission({
+ form: "quote",
+ request,
+ context,
+ body,
+ materialHash,
+ contactId,
+ text: freeText,
+ names: [answers.fullName, answers.referredName],
+ buildHeld: () => {
+ const detailRows = groupDetailRows(answers);
+ const parts = {
+ leadId: "review",
+ submittedAtEst: formatEst(submittedAt),
+ priorityTags: buildPriorityTags(answers),
+ serviceLabel,
+ answers,
+ summary: buildHumanFallbackSummary(answers, serviceLabel),
+ detailRows,
+ trackingMeta: "Released from the review list",
+ };
+ return {
+ name: answers.fullName,
+ email: answers.email,
+ phone: answers.phone,
+ summary: `${serviceLabel} · ${answers.location}`,
+ details: detailRows.map((r) => [r.label, r.value]),
+ mail: { subject: buildEmailSubject({ serviceLabel, answers }), text: buildPlainTextLead(parts), html: buildQuoteLeadHtmlEmail(parts), replyTo: answers.email },
+ };
+ },
+ });
+ } catch (e) {
+ console.error("[quote-submit] guard failed", e && (e.code || e.message));
+ return json({ error: PUBLIC_EMAIL_FAILURE }, 500);
+ }
+ if (gate.stop) return json(gate.stop.body, gate.stop.status);
+ const idemKey = gate.idemKey;
+ if (gate.flagForReview) campaign = null;
 
  let created;
  try {
@@ -784,7 +805,7 @@ export default async (request, context) => {
  return json({ error: "IDEMPOTENCY_MATERIAL_CONFLICT" }, 409);
  }
  if (e instanceof IdempotencyInFlightError || (e && e.code === "IDEMPOTENCY_IN_FLIGHT")) {
- return json({ error: PUBLIC_EMAIL_FAILURE, code: "IDEMPOTENCY_IN_FLIGHT" }, 503);
+ return json(IN_PROGRESS.body, IN_PROGRESS.status);
  }
  console.error("[quote-submit] Blob create failed", e && e.code);
  return json({ error: PUBLIC_EMAIL_FAILURE }, 500);
@@ -809,13 +830,7 @@ export default async (request, context) => {
  }
 
  if (created.idempotentReplay && !created.needsDelivery) {
- return json({
- ok: true,
- leadId,
- reportToken: null,
- idempotentReplay: true,
- receivedAt: new Date().toISOString(),
- });
+ return json(gate.flagForReview ? HELD.body : await replayResponse(lead));
  }
 
  const trackingMeta = [
@@ -876,7 +891,7 @@ export default async (request, context) => {
  // Kept for function logs / future CRM webhook — not emailed (attachments hurt inbox placement).
  console.log("[quote-submit] intake record", JSON.stringify(dashboardRecord));
 
- const subject = buildEmailSubject({ serviceLabel, answers });
+ const subject = (gate.flagForReview ? "[Please check] " : "") + buildEmailSubject({ serviceLabel, answers });
  const detailRows = groupDetailRows(answers);
 
  const html = buildQuoteLeadHtmlEmail({
@@ -902,7 +917,7 @@ export default async (request, context) => {
  });
 
  try {
- const payloadHash = hashToken(`${subject}\n${text}`);
+ const payloadHash = materialHash;
  await ensureOutboxPending(leadId, { payloadHash, channel: "brevo" });
  const delivery = await deliverOutbox(
  leadId,
@@ -933,7 +948,7 @@ export default async (request, context) => {
  }
  if (idemKey) await markClaimComplete(idemKey);
  if (delivery.duplicate && created.idempotentReplay) {
- reportToken = null;
+ return json(gate.flagForReview ? HELD.body : await replayResponse(lead));
  }
  } catch (e) {
  if (e instanceof OutboxPayloadConflictError || (e && e.code === "OUTBOX_PAYLOAD_CONFLICT")) {
@@ -957,6 +972,7 @@ export default async (request, context) => {
  503
  );
  }
+ if (e && e.message === "OUTBOX_CAS_EXHAUSTED") return json(IN_PROGRESS.body, IN_PROGRESS.status);
  console.error("[quote-submit] email path aborted — see logs above for Brevo / config", {
  code: e && e.message,
  brevoStatus: e && e.brevoStatus,
@@ -981,6 +997,8 @@ export default async (request, context) => {
 
  await notifySlackOptional({ leadId, serviceLabel, summary, priorityTags });
 
+ if (gate.flagForReview) return json(HELD.body, HELD.status);
+
  return json({
  ok: true,
  receivedAt: new Date().toISOString(),
@@ -988,4 +1006,10 @@ export default async (request, context) => {
  reportToken,
  idempotentReplay: Boolean(created.idempotentReplay),
  });
+};
+
+// Netlify edge rate limit per visitor IP. Generous enough for shared networks and retries.
+export const config = {
+  path: "/api/quote-submit",
+  rateLimit: { windowLimit: 30, windowSize: 60, aggregateBy: ["ip", "domain"] },
 };

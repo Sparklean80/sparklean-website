@@ -1298,10 +1298,31 @@ export async function applyConversionReport({ leadId, reportToken, status, failu
   return { ok: true, lead: updated };
 }
 
+/** Rate-limit, duplicate, and review records share this store but are not leads. */
+export const GUARD_PREFIX = "guard:";
+
+export async function listGuardRecords(prefix) {
+  const full = GUARD_PREFIX + prefix;
+  if (useMemory()) {
+    return [...memoryMap().entries()].filter(([k]) => k.startsWith(full)).map(([k, row]) => ({ key: k, data: clone(row.data) }));
+  }
+  const store = openStore();
+  const out = [];
+  for await (const page of store.list({ prefix: full, paginate: true })) {
+    for (const entry of (page && page.blobs) || []) {
+      if (!entry || !entry.key) continue;
+      const key = decodeURIComponent(entry.key);
+      const data = await store.get(key, { type: "json" });
+      if (data) out.push({ key, data });
+    }
+  }
+  return out;
+}
+
 async function listAllLeads() {
   if (useMemory()) {
     return [...memoryMap().entries()]
-      .filter(([k]) => !String(k).startsWith(IDEMPOTENCY_PREFIX) && !String(k).startsWith(OUTBOX_PREFIX))
+      .filter(([k]) => !String(k).startsWith(IDEMPOTENCY_PREFIX) && !String(k).startsWith(OUTBOX_PREFIX) && !String(k).startsWith(GUARD_PREFIX))
       .map(([, row]) => clone(row.data));
   }
   const store = openStore();
@@ -1311,6 +1332,7 @@ async function listAllLeads() {
     for (const entry of blobs) {
       const key = entry && entry.key;
       if (!key || String(key).startsWith(IDEMPOTENCY_PREFIX) || String(key).startsWith(OUTBOX_PREFIX)) continue;
+      if (decodeURIComponent(String(key)).startsWith(GUARD_PREFIX)) continue;
       const data = await store.get(key, { type: "json" });
       if (data && data.leadId) out.push(data);
     }
