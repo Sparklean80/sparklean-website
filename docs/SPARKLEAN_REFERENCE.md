@@ -2,7 +2,7 @@
 
 **Read this first** in any new Cursor chat about Sparklean Cleaning (`https://www.sparklean.co/`).
 
-Last updated: **2026-12-30** (Residential page hero copy updated)
+Last updated: **2026-12-30** (Residential page hero copy and photo updated)
 
 ---
 
@@ -465,7 +465,7 @@ Contact page + homepage `#quote` use these flows → `netlify/functions/quote-su
 
 **Residential LP (2026-08-18 earlier SWFL draft — superseded):** Had Title/H1 “Residential Cleaning Southwest Florida.” Corrected same day after Google doorway/keyword-stuffing review.
 
-**Residential LP positioning (2026-08-10, copy-only on `/residential-cleaning`):** Professional accountability — not “expensive luxury.” Protected lines: “Local care. Large-company discipline.” / “House cleaning built around your home’s details.” (replaced “House cleaning you don’t have to manage.” on 2026-12-30) / “Anyone can start a cleaning company. Sparklean built a system to deliver cleaning consistently.” Hero CTA: Build My Cleaning Plan + Call. Trust strip leads with visible **4.9★ Google** (live reviews link; no invented review count). Homepage + city pages adapt later after paid LP performance.
+**Residential LP positioning (2026-08-10, copy-only on `/residential-cleaning`):** Professional accountability — not “expensive luxury.” Protected lines: “Local care. Large-company discipline.” / “House cleaning built around your home’s details.” (replaced “House cleaning you don’t have to manage.” on 2026-12-30) / “Anyone can start a cleaning company. Sparklean built a system to deliver cleaning consistently.” Hero CTA: Build My Cleaning Plan + Call. Hero photo (2026-12-30): sharper `images/heroes/residential-team-hero-*` set (1200/1800/2800px) from the full-size export of `1000051474`; at 1024px and below the photo starts under the fixed header so faces stay visible. Trust strip leads with visible **4.9★ Google** (live reviews link; no invented review count). Homepage + city pages adapt later after paid LP performance.
 
 **Contact form → Ads (2026-08-12 baseline `76633d0`):** Browser `?sent=1` + pending `contact-*` only — no Blobs, no `BROWSER_SENT` vs Google confirmation.
 
