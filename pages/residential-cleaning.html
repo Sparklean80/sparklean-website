@@ -194,6 +194,25 @@
  width: 100% !important;
  max-width: 100% !important;
 }
+/* Hero copy: two-line headline and a longer paragraph that must stay readable over the photo. */
+#residential-hero.hero .hero-tag-line { flex-shrink: 0; }
+#residential-hero.hero .hero-tag span { font-size: .68rem; letter-spacing: .2em; color: var(--gold-lt); }
+@media (min-width: 1025px) {
+ #residential-hero.hero .hero-content { max-width: 1200px; padding-top: calc(var(--header-total, 160px) + 48px); padding-bottom: 64px; }
+ #residential-hero.hero .hero-content::before {
+  top: calc(var(--header-total, 160px) - 90px);
+  width: min(max(1000px, 60vw), 1300px, 100vw);
+  background: linear-gradient(100deg, rgba(5,5,5,.9) 0%, rgba(10,10,10,.78) 50%, rgba(14,14,14,.45) 76%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 150px);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 150px);
+ }
+ #residential-hero.hero .hero-tag { margin-bottom: 20px; }
+ #residential-hero.hero h1 { font-size: clamp(2.6rem, min(4vw, 7.2vh), 4.8rem); }
+}
+@media (max-width: 700px) {
+ #residential-hero.hero h1 br { display: none; }
+ #residential-hero.hero .hero-tag span { letter-spacing: .14em; }
+}
 @media (max-width: 1024px) {
  #trust .trust-sep { display: none !important; }
  #trust .trust-inner {
@@ -396,9 +415,9 @@
  </div>
  <div class="hero-ov"></div>
  <div class="hero-content">
- <div class="hero-tag"><div class="hero-tag-line"></div><span>Residential Cleaning · Service Areas</span></div>
- <h1>House cleaning you don’t have to manage.</h1>
- <p class="hero-benefit">Recurring, deep, move-in and move-out, and one-time cleaning—professionally supervised and delivered consistently.</p>
+ <div class="hero-tag"><div class="hero-tag-line"></div><span>Your property. Our commitment.</span></div>
+ <h1>House cleaning built around <br>your home’s details.</h1>
+ <p class="hero-benefit">Your rooms. Your finishes. Your preferences. We capture them in property-specific videos and clear cleaning instructions inside Sparklean OS, giving our team a guide to follow—even when someone fills in. Shared visit updates and approved photos keep you connected while you’re away.</p>
  <p class="hero-sub">Serving Naples, Bonita Springs, Estero, Fort Myers, and Cape Coral.</p>
  <div class="hero-btns">
  <a href="/contact?quote=1&preset=recurringResidential#quote-intake" class="btn-gold" data-sparklean-intake-preset="recurringResidential">Build My Cleaning Plan</a>
