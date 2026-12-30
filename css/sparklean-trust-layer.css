@@ -212,18 +212,22 @@ a.tl-card:hover {
   object-fit: cover;
   display: block;
 }
-.tl-ops-float {
-  position: absolute;
-  width: 46%;
-  bottom: 18px;
-  right: 18px;
-  border: 1px solid rgba(201, 168, 76, 0.2);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+/* One uncropped team photo above the steps. height:auto overrides the img height attribute. */
+.tl-ops--single {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
 }
-.tl-ops-float img {
-  aspect-ratio: 1;
-  width: 100%;
+.tl-ops--single .tl-ops-media img {
+  height: auto;
+  aspect-ratio: 3 / 2;
 }
+.tl-ops--single .tl-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 0;
+}
+.tl-ops--single .tl-step:nth-child(odd) { border-right: 1px solid rgba(201, 168, 76, 0.08); }
+.tl-ops--single .tl-step:nth-child(3) { border-bottom: 0; }
 .tl-cta {
   text-align: center;
   padding: clamp(64px, 8vw, 96px) clamp(22px, 5vw, 80px);
@@ -264,6 +268,9 @@ a.tl-card:hover {
 @media (max-width: 900px) {
   .tl-grid { grid-template-columns: 1fr; }
   .tl-ops { grid-template-columns: 1fr; gap: 28px; }
+  .tl-ops--single .tl-steps { grid-template-columns: minmax(0, 1fr); }
+  .tl-ops--single .tl-step:nth-child(odd) { border-right: 0; }
+  .tl-ops--single .tl-step:nth-child(3) { border-bottom: 1px solid rgba(201, 168, 76, 0.08); }
   .tl-check-q { min-width: 0; }
   .tl-check li { grid-template-columns: 1fr; gap: 8px; }
 }

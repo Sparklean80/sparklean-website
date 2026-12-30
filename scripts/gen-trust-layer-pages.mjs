@@ -9,12 +9,8 @@ import { fileURLToPath } from "url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const LOGO =
  "https://cdn.prod.website-files.com/69b2101ca55e3c42c4f97568/69b21b5c7958824a1f172b0f_sparklean-logo-transparent.png";
-const IMG_TEAM =
- "https://cdn.prod.website-files.com/69b2101ca55e3c42c4f97568/69b3054cb0f376b3a2fc6522_1000052028.JPG";
 const IMG_REVIEW =
  "https://cdn.prod.website-files.com/69b2101ca55e3c42c4f97568/69b21c8b4a74322eaf0b5148_1000051954.WEBP";
-const IMG_LEAD =
- "https://cdn.prod.website-files.com/69b2101ca55e3c42c4f97568/69b21cae1dbe6ede803ef701_1000051474.JPG";
 const LOCKED =
  "Sparklean Cleaning is a professionally managed and supervised residential and commercial cleaning company serving Naples, Bonita Springs, Estero, Fort Myers, and Cape Coral.";
 
@@ -287,12 +283,9 @@ const whyMain = `
  <div class="tl-wrap-wide">
  <div class="tl-label"><div class="tl-label-line"></div><span>Operating model</span></div>
  <h2 class="tl-h2" id="ops-h">How Sparklean remains <em>accountable</em></h2>
- <div class="tl-ops">
+ <div class="tl-ops tl-ops--single">
  <div class="tl-ops-media">
- <img src="${IMG_TEAM}" alt="Sparklean supervisor directing a cleaning team" loading="lazy" decoding="async">
- <div class="tl-ops-float">
- <img src="${IMG_LEAD}" alt="Sparklean team lead coordinating on site" loading="lazy" decoding="async">
- </div>
+ <img width="1400" height="933" src="/images/heroes/69b21cae1dbe6ede803ef701_1000051474-0fcae9d8-1400.jpg" alt="Sparklean supervisor directing a cleaning team" loading="lazy" decoding="async">
  </div>
  <div>
  <div class="tl-steps">
