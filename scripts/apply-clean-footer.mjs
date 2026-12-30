@@ -36,7 +36,7 @@ const COLS = `    <div class="footer-cols">
           <a href="tel:2398883588">(239) 888-3588</a>
           <a href="mailto:info@sparklean.co">info@sparklean.co</a>
           <a href="/contact" data-sparklean-intake>Request a Quote</a>
-          <a href="/customer-portal">Client Login</a>
+          <a href="/customer-portal">Client App</a>
           <a href="${GOOGLE_REVIEWS_HREF_HTML}" target="_blank" rel="noopener noreferrer">Google Reviews</a>
         </div>
       </div>
@@ -64,7 +64,7 @@ const COLS_ALT = `    <div class="footer-cols">
         <a href="tel:2398883588">(239) 888-3588</a>
         <a href="mailto:info@sparklean.co">info@sparklean.co</a>
         <a href="/contact" data-sparklean-intake>Request a Quote</a>
-        <a href="/customer-portal">Client Login</a>
+        <a href="/customer-portal">Client App</a>
       </div>
     </div>`;
 

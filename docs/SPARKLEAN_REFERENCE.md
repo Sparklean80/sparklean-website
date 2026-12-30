@@ -2,7 +2,7 @@
 
 **Read this first** in any new Cursor chat about Sparklean Cleaning (`https://www.sparklean.co/`).
 
-Last updated: **2026-12-30** (`/customer-portal` phone mockups share the hero phone size)
+Last updated: **2026-12-30** (Client Login renamed to Client App sitewide; `/customer-portal` mockups follow real app screens)
 
 ---
 
@@ -406,7 +406,7 @@ Categories: residential, condo, luxury estate, move-in/out, airbnb, commercial o
 
 Contact page + homepage `#quote` use these flows → `netlify/functions/quote-submit.mjs` → Brevo transactional → `SPARKLEAN_LEAD_TO` (default `info@sparklean.co`).
 
-**Sitewide header conversion (2026-08-18):** Sticky champagne Rewards bar — “SPARKLEAN REWARDS · Earn $5 in cleaning credit for every $100 spent. Learn More →” (cleaning credit, not cash back; no coin medallion). Consolidated crawlable `SERVICES` + `SERVICE AREAS` menus. Conversion hierarchy: Request a Quote (only filled primary) → phone always visible on desktop (incl. scrolled) → quiet Client Login → Rewards info bar. Scrolled desktop: Services · Service Areas · Why Sparklean · Careers · Earn $5 Credit · phone · Request a Quote (About/Partners/Blog + Client Login hidden). Tablet/mobile: compact Call + Quote in header/sticky CTA. Homepage hero proof card: 4.9★ Google Rating + 24-Hour Happiness Guarantee (cities stay in copy + Service Areas nav). Assets: `css/sparklean-site-header.css`, `js/sparklean-site-header.js`. Signal House excluded.
+**Sitewide header conversion (2026-08-18):** Sticky champagne Rewards bar — “SPARKLEAN REWARDS · Earn $5 in cleaning credit for every $100 spent. Learn More →” (cleaning credit, not cash back; no coin medallion). Consolidated crawlable `SERVICES` + `SERVICE AREAS` menus. Conversion hierarchy: Request a Quote (only filled primary) → phone always visible on desktop (incl. scrolled) → quiet Client App → Rewards info bar. Scrolled desktop: Services · Service Areas · Why Sparklean · Careers · Earn $5 Credit · phone · Request a Quote (About/Partners/Blog + Client App hidden). Tablet/mobile: compact Call + Quote in header/sticky CTA. Homepage hero proof card: 4.9★ Google Rating + 24-Hour Happiness Guarantee (cities stay in copy + Service Areas nav). Assets: `css/sparklean-site-header.css`, `js/sparklean-site-header.js`. Signal House excluded.
 
 **Naples city page SEO ownership (2026-08-18):** `/house-cleaning-naples` now owns the city query. Title/H1/schema: `House Cleaning Services in Naples, Florida`. Discretion/estates kept in supporting copy (Port Royal, Pelican Bay, Park Shore, Old Naples). Removed SWFL trust-card dilution and “maid service” marquee wording. Breadcrumb: Home → Residential Cleaning → Naples. CTA aligned to Build My Cleaning Plan. No UI redesign.
 
@@ -487,7 +487,7 @@ Primary service + city CTAs use the durable href (not bare `/contact` self-links
 ## Workforce Vision relationship
 
 - Tony’s **proof infrastructure** product; Sparklean is **customer zero**
-- **Customer portal (live on marketing site):** `/customer-portal` → `pages/customer-portal.html` on this Netlify site (`sparklean.co`). Landing: **See how your property is cared for—even when you’re not there.**; property instructions, visit updates, approved photos, location-verified check-in, history, invoices, and Office messages; gold **Open Sparklean App** → `/customer-portal/app/`; **Add to my phone** → `#install`; Client App screens for home, service details, Experience, and invoices, all at the same phone size; iPhone/Android install steps; office call bar. Styles: `css/customer-portal.css`. Location checks confirm the phone is at the property, not cleaning quality. Motion and raw GPS stay internal.
+- **Customer portal (live on marketing site):** `/customer-portal` → `pages/customer-portal.html` on this Netlify site (`sparklean.co`). Landing: **See how your property is cared for—even when you’re not there.**; property instructions, visit updates, approved photos, location-verified check-in, history, invoices, and Office messages; gold **Open Sparklean App** → `/customer-portal/app/`; **Add to my phone** → `#install`; screens for Client App home, the team’s room checklist (labeled “What our team sees”), Services, and Invoices, all at the same phone size, with sample dates and amounts and the kitchen photo at `images/app/kitchen-instruction.jpg`; iPhone/Android install steps; office call bar. Styles: `css/customer-portal.css`. Location checks confirm the phone is at the property, not cleaning quality. Motion and raw GPS stay internal.
   - **Client App (Sparklean OS):** `/customer-portal/app/` is a Netlify 200 proxy to `https://api.sparklean.co/customer-portal/app/` (Render). Auth is owned by Sparklean OS, not this repo.
   - Existing customers only. Installation is optional. Landing steps match the Client App install guide; **Open the install page** goes to `/customer-portal/app/?help=install`.
 - Planned: commercial **Trust Shield** section on `/commercial-cleaning` + `/proof` links on commercial invoices

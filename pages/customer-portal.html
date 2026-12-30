@@ -41,7 +41,7 @@ body{background:var(--dark);color:var(--white);font-family:var(--sans);font-weig
 <link rel="stylesheet" href="/css/sparklean-nav-logo.css">
 <link rel="stylesheet" href="/css/sparklean-site-header.css?v=careers-nav">
 <link rel="stylesheet" href="/css/sparklean-footer.css">
-<link rel="stylesheet" href="/css/customer-portal.css?v=app-landing-8">
+<link rel="stylesheet" href="/css/customer-portal.css?v=app-landing-9">
 <style>
 .fcol-links,.fcol-contact{list-style:none !important;display:flex;flex-direction:column;align-items:center;gap:12px;}
 .fcol-links li{list-style:none;}
@@ -112,7 +112,7 @@ body{background:var(--dark);color:var(--white);font-family:var(--sans);font-weig
  <button type="button" class="nav-earn" aria-expanded="false" aria-controls="rewards-panel">Earn $5 Credit</button>
  <a href="tel:2398883588" class="nav-phone">(239) 888-3588</a>
  <a href="tel:2398883588" class="nav-call" aria-label="Call Sparklean at (239) 888-3588"><svg class="nav-call-icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1.1-.2 1.2.4 2.5.6 3.8.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.6.6 3.8.1.4 0 .8-.3 1.1l-2.2 2.2z"/></svg><span>Call</span></a>
- <a href="/customer-portal" class="nav-portal">Client Login</a>
+ <a href="/customer-portal" class="nav-portal">Client App</a>
  <button class="nav-hamburger" id="hamburger" aria-label="Menu" aria-expanded="false" aria-controls="mobileMenu">
  <span></span><span></span><span></span>
  </button>
@@ -133,7 +133,7 @@ body{background:var(--dark);color:var(--white);font-family:var(--sans);font-weig
 <div class="nav-mobile-menu" id="mobileMenu">
  <a href="/contact" class="nav-mobile-quote" data-sparklean-intake>Request a Quote</a>
  <a href="tel:2398883588">(239) 888-3588</a>
- <a href="/customer-portal">Client Login</a>
+ <a href="/customer-portal">Client App</a>
  <a href="/residential-cleaning" class="mob-sub">Residential Cleaning</a>
  <a href="/commercial-cleaning" class="mob-sub">Commercial &amp; Janitorial</a>
  <a href="/post-construction-cleaning" class="mob-sub">Post-Construction</a>
@@ -269,6 +269,7 @@ body{background:var(--dark);color:var(--white);font-family:var(--sans);font-weig
     </div>
     <div class="cp-phone-wrap">
      <div>
+      <p class="cp-phone-who">What our team sees</p>
       <div class="cp-phone cp-phone--compact" aria-hidden="true">
        <span class="cp-phone-side cp-phone-side--silent"></span>
        <span class="cp-phone-side cp-phone-side--volup"></span>
@@ -284,50 +285,41 @@ body{background:var(--dark);color:var(--white);font-family:var(--sans);font-weig
           <svg viewBox="0 0 25 12" aria-hidden="true"><rect x="0.6" y="0.6" width="21" height="10.8" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="2.2" y="2.2" width="16.2" height="7.6" rx="1.4"/><rect x="22.4" y="3.6" width="1.8" height="4.8" rx="0.6"/></svg>
          </span>
         </div>
-        <div class="cp-phone-app">
-         <p class="cp-phone-back">‹ Services</p>
-         <p class="cp-phone-hello">Service details</p>
-         <div class="cp-phone-card">
-          <div class="cp-phone-card-top">
-           <p class="cp-phone-label">Your visit</p>
-           <span class="cp-phone-status-pill">Complete</span>
-          </div>
-          <p class="cp-phone-visit">Your scheduled visit</p>
-          <div class="cp-phone-place">
-           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
-           <div>
-            <p>Your property</p>
-            <span>Home cleaning</span>
-           </div>
-          </div>
+        <div class="cp-phone-app cp-app-view">
+        <div class="cp-app cp-app--team">
+        <div class="cp-app-head">
+         <p class="cp-app-brand">SPARKLEAN</p>
+         <span class="cp-team-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m14 7-5 5 5 5"/></svg>Visit</span>
+        </div>
+        <div class="cp-team-area">
+         <div class="cp-team-area-head"><span class="cp-team-name"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>Kitchen</span><span class="cp-team-meta">14:24 elapsed</span></div>
+         <div class="cp-team-video">
+          <img src="/images/app/kitchen-instruction.jpg" width="640" height="360" alt="" loading="lazy" decoding="async">
+          <span class="cp-team-play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 7v10l8-5z"/></svg></span>
+          <span class="cp-team-video-cap"><span>Instruction video</span><span>0:48</span></span>
          </div>
-         <div class="cp-phone-card">
-          <p class="cp-phone-label">Included in your service</p>
-          <p class="cp-phone-sub">Your agreed service scope.</p>
-          <ul class="cp-phone-areas">
-           <li><span>Kitchen</span><em>Complete</em></li>
-           <li><span>Living area</span><em>Complete</em></li>
-           <li><span>Primary bath</span><em>Complete</em></li>
+         <div class="cp-team-body">
+          <p class="cp-team-label">Checklist</p>
+          <ul class="cp-team-list">
+           <li><span class="cp-team-box is-on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 12.5 4 4 8-9"/></svg></span>Wipe countertops and backsplash</li>
+           <li><span class="cp-team-box is-on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 12.5 4 4 8-9"/></svg></span>Clean and polish stainless appliances</li>
+           <li><span class="cp-team-box is-on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 12.5 4 4 8-9"/></svg></span>Scrub sink and polish fixtures</li>
+           <li><span class="cp-team-box"></span>Wipe cabinet fronts and handles</li>
+           <li><span class="cp-team-box"></span>Sweep and mop floors</li>
           </ul>
-          <p class="cp-phone-count">3 of 3 areas complete</p>
-         </div>
-         <div class="cp-phone-row">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 8h3l1.4-2h5.2L16 8h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/><path d="M15.2 14a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 0 1 6.4 0z"/></svg>
-          <span>Photos &amp; service report</span>
-          <em>›</em>
-         </div>
-         <div class="cp-phone-row">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><path d="M8.5 12.2 11 14.7l4.5-5.4"/></svg>
-          <span>Visit updates</span>
-          <em>›</em>
+          <p class="cp-team-note">Planned 30 min</p>
+          <p class="cp-team-note">Room scan recorded</p>
+          <span class="cp-team-finish">Finish area</span>
          </div>
         </div>
-        <div class="cp-phone-nav">
-         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg>Home</span>
-         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 6h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 3v-3H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/></svg>Messages</span>
-         <span class="is-active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Services</span>
-         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 4h10v16l-2-1.2-2 1.2-2-1.2-2 1.2-2-1.2V4z"/><path d="M9 8h6M9 12h6"/></svg>Invoices</span>
-         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><path d="M8.5 12.2 11 14.7l4.5-5.4"/></svg>Experience</span>
+        <div class="cp-team-done"><span class="cp-team-name"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>Living room</span><span class="cp-team-meta">Completed</span></div>
+        </div>
+        </div>
+        <div class="cp-phone-nav cp-phone-nav--team">
+         <span class="is-active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Schedule</span>
+         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="15" height="12" rx="2"/><path d="M6 7V6a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-1"/><rect x="7" y="10.5" width="7" height="5" rx="1"/></svg>Hours &amp; Pay</span>
+         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>Documents</span>
+         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1-3.6 3.7-5.5 7-5.5s6 1.9 7 5.5"/></svg>You</span>
         </div>
         <div class="cp-phone-homebar"></div>
        </div>
@@ -363,42 +355,51 @@ body{background:var(--dark);color:var(--white);font-family:var(--sans);font-weig
           <svg viewBox="0 0 25 12" aria-hidden="true"><rect x="0.6" y="0.6" width="21" height="10.8" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="2.2" y="2.2" width="16.2" height="7.6" rx="1.4"/><rect x="22.4" y="3.6" width="1.8" height="4.8" rx="0.6"/></svg>
          </span>
         </div>
-        <div class="cp-phone-app">
-         <p class="cp-phone-hello">Experience</p>
-         <p class="cp-phone-sub">A record of the care behind every visit.</p>
-         <div class="cp-phone-row">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>
-          <span>Your property</span>
-          <em>›</em>
+        <div class="cp-phone-app cp-app-view">
+        <div class="cp-app">
+        <div class="cp-app-head">
+         <p class="cp-app-brand">SPARKLEAN</p>
+         <span class="cp-app-head-icons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19c1.4-3 3.7-4.5 6.5-4.5S17.1 16 18.5 19"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 4 1.5 5.5 1.5 5.5H4.5S6 13 6 9z"/><path d="M10 18.5a2 2 0 0 0 4 0"/></svg></span>
+        </div>
+        <div class="cp-app-stack cp-app-stack--svc">
+        <div class="cp-app-title"><p>Services</p><span>Your upcoming visits and service history.</span></div>
+        <div class="cp-svc-prop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V8l8-4 8 4v12"/><path d="M9 20v-6h6v6"/><path d="M9 10h.01M12 10h.01M15 10h.01M9 13h.01M12 13h.01M15 13h.01"/></svg>Your property</div>
+        <div class="cp-svc-tabs"><span class="is-on">Upcoming</span><span>Past</span></div>
+        <div class="cp-svc-hero">
+         <div class="cp-svc-hero-top"><span class="cp-app-label">Next service</span><span class="cp-svc-pill">Scheduled</span></div>
+         <p class="cp-svc-hero-date">Tuesday, January 12</p>
+         <p class="cp-svc-hero-time">9:00 AM–10:00 AM arrival</p>
+         <div class="cp-svc-place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11z"/><circle cx="12" cy="10" r="2.2"/></svg><div><b>Your property</b><span>Standard Home Cleaning</span></div></div>
+         <div class="cp-svc-rule"></div>
+         <span class="cp-svc-cta">View service<svg class="cp-app-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+        </div>
+        <div class="cp-svc-list">
+         <div class="cp-svc-list-head"><b>Coming up</b><span>4 scheduled</span></div>
+         <div class="cp-svc-card">
+          <span class="cp-svc-date"><small>JAN</small><b>26</b><small>TUE</small></span>
+          <span class="cp-svc-body"><b>Standard Home Cleaning</b><span>9:00 AM–10:00 AM arrival</span><span>Your property</span></span>
+          <span class="cp-svc-end"><span class="cp-svc-pill cp-svc-pill--light">Scheduled</span><svg class="cp-app-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
          </div>
-         <p class="cp-phone-section">Latest completed service</p>
-         <div class="cp-phone-card">
-          <div class="cp-phone-card-top">
-           <p class="cp-phone-label">Home cleaning</p>
-           <span class="cp-phone-status-pill">Completed</span>
-          </div>
-          <p class="cp-phone-visit">Your property</p>
-          <p class="cp-phone-sub">Approved photos and the shared completion record.</p>
-          <span class="cp-phone-cta">View service report <i>›</i></span>
+         <div class="cp-svc-card">
+          <span class="cp-svc-date"><small>FEB</small><b>9</b><small>TUE</small></span>
+          <span class="cp-svc-body"><b>Standard Home Cleaning</b><span>9:00 AM–10:00 AM arrival</span><span>Your property</span></span>
+          <span class="cp-svc-end"><span class="cp-svc-pill cp-svc-pill--light">Confirmed</span><svg class="cp-app-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
          </div>
-         <p class="cp-phone-section">Earlier visits</p>
-         <div class="cp-phone-row">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><path d="M8.5 12.2 11 14.7l4.5-5.4"/></svg>
-          <span>Home cleaning</span>
-          <em>›</em>
-         </div>
-         <div class="cp-phone-row">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><path d="M8.5 12.2 11 14.7l4.5-5.4"/></svg>
-          <span>Home cleaning</span>
-          <em>›</em>
+         <div class="cp-svc-card">
+          <span class="cp-svc-date"><small>FEB</small><b>23</b><small>TUE</small></span>
+          <span class="cp-svc-body"><b>Standard Home Cleaning</b><span>9:00 AM–10:00 AM arrival</span><span>Your property</span></span>
+          <span class="cp-svc-end"><span class="cp-svc-pill cp-svc-pill--light">Scheduled</span><svg class="cp-app-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
          </div>
         </div>
-        <div class="cp-phone-nav">
-         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg>Home</span>
-         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 6h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 3v-3H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/></svg>Messages</span>
-         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Services</span>
-         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 4h10v16l-2-1.2-2 1.2-2-1.2-2 1.2-2-1.2V4z"/><path d="M9 8h6M9 12h6"/></svg>Invoices</span>
-         <span class="is-active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><path d="M8.5 12.2 11 14.7l4.5-5.4"/></svg>Experience</span>
+        </div>
+        </div>
+        </div>
+        <div class="cp-phone-nav cp-phone-nav--client">
+         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg>Home</span>
+         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 3v-3H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/></svg>Messages</span>
+         <span class="is-active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Services</span>
+         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v16l-2-1.2-2 1.2-2-1.2-2 1.2-2-1.2V4z"/><path d="M9 8h6M9 12h6"/></svg>Invoices</span>
+         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M8.5 12.2 11 14.7l4.5-5.4"/></svg>Experience</span>
         </div>
         <div class="cp-phone-homebar"></div>
        </div>
@@ -432,42 +433,42 @@ body{background:var(--dark);color:var(--white);font-family:var(--sans);font-weig
           <svg viewBox="0 0 25 12" aria-hidden="true"><rect x="0.6" y="0.6" width="21" height="10.8" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="2.2" y="2.2" width="16.2" height="7.6" rx="1.4"/><rect x="22.4" y="3.6" width="1.8" height="4.8" rx="0.6"/></svg>
          </span>
         </div>
-        <div class="cp-phone-app">
-         <p class="cp-phone-hello">Invoices</p>
-         <p class="cp-phone-sub">View bills, make payments, and find receipts.</p>
-         <div class="cp-phone-card">
-          <p class="cp-phone-label">Outstanding balance</p>
-          <p class="cp-phone-visit">Your invoices</p>
-          <span class="cp-phone-cta">View unpaid invoice <i>›</i></span>
-         </div>
-         <p class="cp-phone-section">Your invoices</p>
-         <div class="cp-phone-row">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 4h10v16l-2-1.2-2 1.2-2-1.2-2 1.2-2-1.2V4z"/><path d="M9 8h6M9 12h6"/></svg>
-          <span>Home cleaning</span>
-          <em>Paid</em>
-         </div>
-         <div class="cp-phone-row">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 4h10v16l-2-1.2-2 1.2-2-1.2-2 1.2-2-1.2V4z"/><path d="M9 8h6M9 12h6"/></svg>
-          <span>Home cleaning</span>
-          <em>Paid</em>
-         </div>
-         <div class="cp-phone-row">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 4h10v16l-2-1.2-2 1.2-2-1.2-2 1.2-2-1.2V4z"/><path d="M9 8h6M9 12h6"/></svg>
-          <span>Receipts</span>
-          <em>›</em>
-         </div>
-         <div class="cp-phone-row">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 6h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 3v-3H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/></svg>
-          <span>Messages</span>
-          <em>›</em>
-         </div>
+        <div class="cp-phone-app cp-app-view">
+        <div class="cp-app">
+        <div class="cp-app-head">
+         <p class="cp-app-brand">SPARKLEAN</p>
+         <span class="cp-app-head-icons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19c1.4-3 3.7-4.5 6.5-4.5S17.1 16 18.5 19"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 4 1.5 5.5 1.5 5.5H4.5S6 13 6 9z"/><path d="M10 18.5a2 2 0 0 0 4 0"/></svg></span>
         </div>
-        <div class="cp-phone-nav">
-         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg>Home</span>
-         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 6h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 3v-3H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/></svg>Messages</span>
-         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Services</span>
-         <span class="is-active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 4h10v16l-2-1.2-2 1.2-2-1.2-2 1.2-2-1.2V4z"/><path d="M9 8h6M9 12h6"/></svg>Invoices</span>
-         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><path d="M8.5 12.2 11 14.7l4.5-5.4"/></svg>Experience</span>
+        <div class="cp-app-stack cp-app-stack--inv">
+        <div class="cp-app-title"><p>Invoices</p><span>View bills, make payments, and find receipts.</span></div>
+        <div class="cp-inv-hero">
+         <span class="cp-app-label">Outstanding balance</span>
+         <p class="cp-inv-amount">$180.00</p>
+         <p class="cp-inv-count">1 unpaid invoice</p>
+         <span class="cp-inv-cta"><span>View unpaid invoice</span><span>→</span></span>
+        </div>
+        <div class="cp-inv-row"><svg class="cp-inv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6.5" width="17" height="11" rx="2"/><path d="M3.5 10.5h17"/></svg><span><b>Payment methods</b><em>Manage saved cards</em></span><svg class="cp-app-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></div>
+        <div class="cp-inv-list-head"><b>Your invoices</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg></div>
+        <div class="cp-inv-tabs"><span class="is-on">All</span><span>Unpaid</span><span>Paid</span></div>
+        <div class="cp-inv-card">
+         <div class="cp-inv-main">
+          <span class="cp-inv-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5h10v15l-2-1.2-2 1.2-2-1.2-2 1.2-2-1.2V4.5Z"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/></svg></span>
+          <span class="cp-inv-copy"><b>SPRK10001</b><span>Standard Home Cleaning · Your property</span><span>Service date · Dec 29, 2026</span></span>
+          <span class="cp-inv-amt"><b>$180.00</b><span class="cp-inv-badge">Unpaid</span></span>
+         </div>
+         <div class="cp-inv-foot"><span>Due Jan 12, 2027</span><b>View &amp; pay</b></div>
+        </div>
+        <div class="cp-inv-row"><svg class="cp-inv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6.5h14A1.5 1.5 0 0 1 20.5 8v7A1.5 1.5 0 0 1 19 16.5H11l-4.5 3v-3H5A1.5 1.5 0 0 1 3.5 15V8A1.5 1.5 0 0 1 5 6.5Z"/></svg><span><b>Billing question? Message Office</b></span><svg class="cp-app-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></div>
+        <p class="cp-inv-stripe">Payments processed by Stripe.</p>
+        </div>
+        </div>
+        </div>
+        <div class="cp-phone-nav cp-phone-nav--client">
+         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg>Home</span>
+         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 3v-3H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/></svg>Messages</span>
+         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Services</span>
+         <span class="is-active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v16l-2-1.2-2 1.2-2-1.2-2 1.2-2-1.2V4z"/><path d="M9 8h6M9 12h6"/></svg>Invoices</span>
+         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M8.5 12.2 11 14.7l4.5-5.4"/></svg>Experience</span>
         </div>
         <div class="cp-phone-homebar"></div>
        </div>
@@ -566,7 +567,7 @@ body{background:var(--dark);color:var(--white);font-family:var(--sans);font-weig
  <a href="tel:2398883588">(239) 888-3588</a>
  <a href="mailto:info@sparklean.co">info@sparklean.co</a>
  <a href="/contact" data-sparklean-intake>Request a Quote</a>
- <a href="/customer-portal">Client Login</a>
+ <a href="/customer-portal">Client App</a>
  </div>
  </div>
  </div>
