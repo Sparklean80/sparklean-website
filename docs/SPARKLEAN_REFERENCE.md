@@ -2,7 +2,7 @@
 
 **Read this first** in any new Cursor chat about Sparklean Cleaning (`https://www.sparklean.co/`).
 
-Last updated: **2026-12-30** (Residential page hero copy and photo updated)
+Last updated: **2026-12-30** (Residential page hero and intro updated)
 
 ---
 
@@ -448,7 +448,7 @@ Contact page + homepage `#quote` use these flows → `netlify/functions/quote-su
 
 **Homepage five-city ticker (2026-08-27):** Gold line `Naples · Bonita Springs · Estero · Fort Myers · Cape Coral` across the top of the homepage hero (under the nav, in the existing fade — not a second bar, not Southwest Florida). Links to `#areas`. H1 stays `Full-Service Cleaning Company in Naples, Florida`. Eyebrow stays `Professionally Managed Cleaning`. On mobile the ticker sits **between the photo and the H1** so it does not cover faces.
 
-**Residential hub tightening (2026-08-27 / shared-frame 2026-08-28):** Copy/footer pass only — no UI redesign of body content. Footer matches homepage structure (logo wrap contains only the logo; divider and city links follow). Footer copy matches homepage (`All rights reserved.` + `Bonded · Insured · Workers' Comp`). Hero tightened to two lines; Google strip is `★ 4.9-Star Google Rating` (no double star). Founder copy is singular. Service names: Recurring cleaning, Deep cleaning, Move-in / move-out, White-glove cleaning. Cape Coral card is customer-facing. Guarantee kept in the trust strip plus one explanation in the intro; extra 24h repeats removed. Process block retitled away from a second “accountability” headline. Shared header CSS query strings match homepage (`sparklean-site-header.css?v=rewards-m`). FAQ JSON-LD synced to visible FAQ terminology.
+**Residential hub tightening (2026-08-27 / shared-frame 2026-08-28):** Copy/footer pass only — no UI redesign of body content. Footer matches homepage structure (logo wrap contains only the logo; divider and city links follow). Footer copy matches homepage (`All rights reserved.` + `Bonded · Insured · Workers' Comp`). Hero tightened to two lines; Google strip is `★ 4.9-Star Google Rating` (no double star). Founder copy is singular (intro founder paragraph replaced 2026-12-30). Service names: Recurring cleaning, Deep cleaning, Move-in / move-out, White-glove cleaning. Cape Coral card is customer-facing. Guarantee kept in the trust strip plus one explanation in the intro; extra 24h repeats removed. Process block retitled away from a second “accountability” headline. Shared header CSS query strings match homepage (`sparklean-site-header.css?v=rewards-m`). FAQ JSON-LD synced to visible FAQ terminology.
 
 **City page shared-frame parity (2026-08-28):** All five `/house-cleaning-*` pages use the homepage shared frame: rewards-panel wording, footer structure (logo wrap contains only the logo; divider and cities follow), `.footer-bottom` with `© 2026 Sparklean Cleaning. All rights reserved.` + `Bonded · Insured · Workers' Comp`, and hamburger `aria-expanded`. City-page-only footer Google Reviews link removed; Google reviews remain in each city’s unique body. No city title/meta/canonical/H1/schema or local-copy changes.
 
@@ -465,7 +465,7 @@ Contact page + homepage `#quote` use these flows → `netlify/functions/quote-su
 
 **Residential LP (2026-08-18 earlier SWFL draft — superseded):** Had Title/H1 “Residential Cleaning Southwest Florida.” Corrected same day after Google doorway/keyword-stuffing review.
 
-**Residential LP positioning (2026-08-10, copy-only on `/residential-cleaning`):** Professional accountability — not “expensive luxury.” Protected lines: “Local care. Large-company discipline.” / “House cleaning built around your home’s details.” (replaced “House cleaning you don’t have to manage.” on 2026-12-30) / “Anyone can start a cleaning company. Sparklean built a system to deliver cleaning consistently.” Hero CTA: Build My Cleaning Plan + Call. Hero photo (2026-12-30): sharper `images/heroes/residential-team-hero-*` set (1200/1800/2800px) from the full-size export of `1000051474`; at 1024px and below the photo starts under the fixed header so faces stay visible. Trust strip leads with visible **4.9★ Google** (live reviews link; no invented review count). Homepage + city pages adapt later after paid LP performance.
+**Residential LP positioning (2026-08-10, copy-only on `/residential-cleaning`):** Professional accountability — not “expensive luxury.” Protected lines: “Local care. Large-company discipline.” / “House cleaning built around your home’s details.” (replaced “House cleaning you don’t have to manage.” on 2026-12-30) / “Anyone can start a cleaning company. Sparklean built Sparklean OS—so the standard lives in your home’s digital blueprint, not in a cleaner’s memory.” (intro rewritten around Sparklean OS on 2026-12-30; replaced the founder paragraph) Hero CTA: Build My Cleaning Plan + Call. Hero photo (2026-12-30): sharper `images/heroes/residential-team-hero-*` set (1200/1800/2800px) from the full-size export of `1000051474`; at 1024px and below the photo starts under the fixed header so faces stay visible. Trust strip leads with visible **4.9★ Google** (live reviews link; no invented review count). Homepage + city pages adapt later after paid LP performance.
 
 **Contact form → Ads (2026-08-12 baseline `76633d0`):** Browser `?sent=1` + pending `contact-*` only — no Blobs, no `BROWSER_SENT` vs Google confirmation.
 
