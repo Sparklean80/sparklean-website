@@ -222,6 +222,32 @@
  .intro .intro-text .guarantee { padding: 18px 16px; gap: 14px; align-items: flex-start; }
  .intro .guarantee-num { font-size: 2rem; }
 }
+/* Advantage section: readable rows beside the photo. */
+#accountability .sec-label-line { flex-shrink: 0; }
+#accountability .sec-label span { font-size: .68rem; letter-spacing: .2em; color: var(--gold-lt); }
+#accountability .why-text > p { font-family: var(--serif); font-size: clamp(1.05rem, 1.4vw, 1.2rem); line-height: 1.55; color: var(--white); max-width: 32em; margin: 20px 0 28px; }
+#accountability .why-points { max-width: 680px; border-bottom: 1px solid rgba(249,247,243,.08); }
+#accountability .why-pt { padding: 16px 0; border-color: rgba(249,247,243,.08); }
+#accountability .why-pt-icon { width: 38px; height: 38px; border-color: rgba(184,164,122,.35); }
+#accountability .why-pt-icon svg { width: 17px; height: 17px; }
+#accountability .why-pt-body strong { font-size: .72rem; letter-spacing: .12em; line-height: 1.55; margin-bottom: 6px; }
+#accountability .why-pt-body span { display: block; font-size: .9rem; font-weight: 400; line-height: 1.65; color: rgba(249,247,243,.78); }
+@media (min-width: 1025px) {
+ #accountability .why-img-wrap { align-self: center !important; }
+}
+@media (min-width: 2000px) {
+ #accountability .sec-h { font-size: 3.6rem; }
+ #accountability .why-text > p { font-size: 1.45rem; }
+ #accountability .why-points { max-width: 800px; }
+ #accountability .why-pt-body strong { font-size: .82rem; }
+ #accountability .why-pt-body span { font-size: 1.05rem; }
+}
+@media (max-width: 640px) {
+ #accountability .why-grid { gap: 32px !important; }
+ #accountability .why-img-wrap img { height: auto !important; aspect-ratio: 3 / 2; }
+ #accountability .sec-h { font-size: min(1.85rem, calc((100vw - 40px) / 11)) !important; }
+ #accountability .why-pt { gap: 14px; }
+}
 /* Hero copy: two-line headline and a longer paragraph that must stay readable over the photo. */
 #residential-hero.hero .hero-bg picture { display: block; width: 100%; height: 100%; }
 #residential-hero.hero .hero-tag-line { flex-shrink: 0; }
@@ -988,14 +1014,14 @@
 <div class="sec-label-line">
 </div>
 
-<span>What you get</span>
+<span>The Sparklean advantage</span>
 </div>
 
-<h2 class="sec-h">More than someone<br>with <em>cleaning supplies</em></h2>
-<p>What comes with every residential visit—not just a person with supplies.</p>
+<h2 class="sec-h">More than someone<br>with <em>cleaning supplies.</em></h2>
+<p>When you invite a team into your home, you deserve engineered standards and real-time proof—not guesswork.</p>
 <div class="why-points">
 <div class="why-pt">
-<div class="why-pt-icon">
+<div class="why-pt-icon" aria-hidden="true">
 <svg viewBox="0 0 24 24">
 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
 <circle cx="9" cy="7" r="4"/>
@@ -1003,85 +1029,74 @@
 <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
 </svg>
 </div>
-
 <div class="why-pt-body">
-<strong>Direct employees on every visit</strong>
-<span>Trained members of Sparklean’s own team—not workers selected from an open marketplace.</span>
+<strong>Direct, vetted employees on every visit</strong>
+<span>Trained, background-checked Sparklean team members—never unvetted subcontractors or random gig workers.</span>
 </div>
-
 </div>
 
 <div class="why-pt">
-<div class="why-pt-icon">
+<div class="why-pt-icon" aria-hidden="true">
 <svg viewBox="0 0 24 24">
-<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1.23h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.88a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>
+<rect x="1" y="5" width="15" height="14" rx="2"/>
+<path d="M23 7l-7 5 7 5V7z"/>
 </svg>
 </div>
-
 <div class="why-pt-body">
-<strong>Clear scheduling and arrival communication</strong>
-<span>Know when the team is coming—and who to contact if plans change.</span>
+<strong>Room-by-room training videos &amp; visual benchmarks</strong>
+<span>Every room in your home is mapped inside Sparklean OS with custom instruction videos and “Done looks like this” reference photos so details never get missed.</span>
 </div>
-
 </div>
 
 <div class="why-pt">
-<div class="why-pt-icon">
+<div class="why-pt-icon" aria-hidden="true">
+<svg viewBox="0 0 24 24">
+<rect x="3" y="11" width="18" height="11" rx="2"/>
+<path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+</svg>
+</div>
+<div class="why-pt-body">
+<strong>Encrypted access &amp; property memory</strong>
+<span>Gate codes, alarm instructions, pet notes, fragile surfaces, and labeled product rules are stored encrypted and surfaced automatically on job day.</span>
+</div>
+</div>
+
+<div class="why-pt">
+<div class="why-pt-icon" aria-hidden="true">
+<svg viewBox="0 0 24 24">
+<rect x="5" y="2" width="14" height="20" rx="2"/>
+<path d="M12 18h.01"/>
+</svg>
+</div>
+<div class="why-pt-body">
+<strong>Live arrival &amp; progress in your Client App</strong>
+<span>Know when your crew is on the way, watch the live service timer and room progress from your phone, or share an expiring visit link anytime.</span>
+</div>
+</div>
+
+<div class="why-pt">
+<div class="why-pt-icon" aria-hidden="true">
+<svg viewBox="0 0 24 24">
+<circle cx="12" cy="8" r="7"/>
+<polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/>
+</svg>
+</div>
+<div class="why-pt-body">
+<strong>Sparklean Certified photo verification</strong>
+<span>GPS-confirmed arrival, mandatory in-app completion photos, and office-enforced corrections earn qualifying visits our Sparklean Certified gold seal.</span>
+</div>
+</div>
+
+<div class="why-pt">
+<div class="why-pt-icon" aria-hidden="true">
 <svg viewBox="0 0 24 24">
 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
 </svg>
 </div>
-
 <div class="why-pt-body">
-<strong>Customer app for visits, invoices, and service history</strong>
-<span>Track upcoming visits, invoices, and history in one place.</span>
+<strong>Bonded, insured &amp; built around your schedule</strong>
+<span>Full Workers’ Compensation and liability coverage paired with weekly, biweekly, or custom room-by-room frequencies tailored to your home.</span>
 </div>
-
-</div>
-
-<div class="why-pt">
-<div class="why-pt-icon">
-<svg viewBox="0 0 24 24">
-<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-<polyline points="14 2 14 8 20 8"/>
-<line x1="16" y1="13" x2="8" y2="13"/>
-<line x1="16" y1="17" x2="8" y2="17"/>
-</svg>
-</div>
-
-<div class="why-pt-body">
-<strong>Documented service completion and issue resolution</strong>
-<span>Service is tracked and issues are handled through the office—not left for you to chase.</span>
-</div>
-
-</div>
-
-<div class="why-pt">
-<div class="why-pt-icon">
-<svg viewBox="0 0 24 24">
-<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-</svg>
-</div>
-
-<div class="why-pt-body">
-<strong>Bonded, insured, and workers’ compensation coverage</strong>
-<span>Registered Florida business with bonding, general liability, and workers’ compensation.</span>
-</div>
-
-</div>
-
-<div class="why-pt">
-<div class="why-pt-icon">
-<svg viewBox="0 0 24 24">
-<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z"/>
-</svg>
-</div>
-
-<div class="why-pt-body">
-<strong>Weekly, biweekly, and monthly plans</strong>
-<span>Recurring cleaning built around your home and preferred schedule.</span>
-</div>
-
 </div>
 
 </div>
