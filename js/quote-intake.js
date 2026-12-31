@@ -9,6 +9,8 @@
  * Triggers:
  * - /contact?quote=1#quote-intake (or ?quote=1 / #quote-intake) → open intake on load
  * (direct visit, refresh, new tab). Prefer real hrefs over JS-only /contact self-links.
+ * - A normal click on that href opens the intake on the current page. The contact
+ * page is the fallback for a new tab, a modified click, or JavaScript off.
  * - gclid / gbraid / wbraid / paid UTM → soft concierge prompt after 10s OR
  * 35% scroll (never auto-open full-screen). Hero/nav/sticky still open now.
  * - Organic → click-triggered only, or navigate to the quote URL above.
@@ -319,10 +321,9 @@
  if (a.hasAttribute("data-sparklean-intake-skip")) return false;
  if (a.classList.contains("sparklean-no-intake")) return false;
  var href = (a.getAttribute("href") || "").trim();
- // Durable quote URL: navigate for real unless already on that destination.
- if (isQuoteOpenHref(href)) {
- return isAlreadyOnQuoteOpenHref(href);
- }
+ // Durable quote URL stays on the href for no-JS and new tabs. A normal click
+ // opens the intake here so the visitor is not sent to the contact form.
+ if (isQuoteOpenHref(href)) return true;
  if (a.hasAttribute("data-sparklean-intake")) return true;
  if ((a.getAttribute("data-sparklean-intake-preset") || "").trim()) return true;
  var txt = (a.textContent || "").trim();
@@ -355,8 +356,12 @@
  function (e) {
  var a = e.target.closest("a");
  if (!shouldInterceptAnchor(a)) return;
+ if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+ if (a.target && a.target !== "_self") return;
  e.preventDefault();
- open(quoteOpenOptsFromAnchor(a));
+ var opts = quoteOpenOptsFromAnchor(a);
+ if (isQuoteOpenHref(a.getAttribute("href") || "")) opts.paid = true;
+ open(opts);
  },
  true
  );
@@ -682,6 +687,12 @@
  render();
  }
 
+ function contactQuoteLanding() {
+ var path = (window.location.pathname || "").replace(/\/+$/, "") || "/";
+ if (path !== "/contact" && path !== "/pages/contact" && path !== "/pages/contact.html") return false;
+ return isForcedQuoteQuery() || isQuoteIntakeHash();
+ }
+
  function close() {
  if (root) {
  root.setAttribute("hidden", "");
@@ -692,6 +703,20 @@
  applyIntakeChrome(null);
  document.body.classList.remove("sq-intake-open");
  document.removeEventListener("keydown", onKey);
+ if (document.body.classList.contains("sq-quote-intake-only")) {
+ document.body.classList.remove("sq-quote-intake-only");
+ try {
+ var ref = document.referrer || "";
+ if (ref && new URL(ref).origin === window.location.origin && window.history.length > 1) {
+ window.history.back();
+ return;
+ }
+ } catch (eBack) {
+ /* stay with the home fallback */
+ }
+ window.location.replace("/");
+ return;
+ }
  }
 
  function onKey(e) {
@@ -1076,6 +1101,7 @@
  root.removeAttribute("hidden");
  root.classList.add("is-open");
  document.body.classList.add("sq-intake-open");
+ if (contactQuoteLanding()) document.body.classList.add("sq-quote-intake-only");
  document.addEventListener("keydown", onKey);
  root.querySelector("[data-intake-trap]").value = "";
  loadGuard().then(function (g) {
@@ -1337,8 +1363,7 @@
  document.addEventListener("click", function (e) {
  if (e.target.closest(".sparklean-mcta__quote")) {
  e.preventDefault();
- // Sticky bar is a button (no href). Open in place; primary <a> CTAs use
- // /contact?quote=1#quote-intake for a durable address-bar destination.
+ // Sticky bar is a button (no href). Open in place, same as the quote links.
  open({ sourceUrl: window.location.href + "#sticky-quote" });
  }
  });

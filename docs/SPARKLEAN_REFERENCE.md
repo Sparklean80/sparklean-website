@@ -2,7 +2,7 @@
 
 **Read this first** in any new Cursor chat about Sparklean Cleaning (`https://www.sparklean.co/`).
 
-Last updated: **2026-12-30** (Residential page hero, intro, advantage, and process sections updated)
+Last updated: **2026-12-31** (Quote CTAs open the intake popup only)
 
 ---
 
@@ -452,6 +452,8 @@ Contact page + homepage `#quote` use these flows → `netlify/functions/quote-su
 
 **City page shared-frame parity (2026-08-28):** All five `/house-cleaning-*` pages use the homepage shared frame: rewards-panel wording, footer structure (logo wrap contains only the logo; divider and cities follow), `.footer-bottom` with `© 2026 Sparklean Cleaning. All rights reserved.` + `Bonded · Insured · Workers' Comp`, and hamburger `aria-expanded`. City-page-only footer Google Reviews link removed; Google reviews remain in each city’s unique body. No city title/meta/canonical/H1/schema or local-copy changes.
 
+**Quote intake popup (2026-12-31):** Clicking a guided-quote link opens only the intake popup on the current page. The contact form is not shown behind it. A direct visit to `/contact?quote=1#quote-intake` also shows only the intake; closing it returns to the previous page or home. The contact form remains on a plain `/contact` visit.
+
 **Shared footer (2026-12-30):** `css/sparklean-footer.css` now holds the complete footer styling and spacing for every page, so per-page footer CSS is no longer needed. It fixed unstyled links on Why Sparklean, About, Partners, Refer, Inner Circle, Post-Construction, Vacation Rental, Specialized, and Careers; missing spacing and copyright alignment on the homepage, Residential, and city pages; and an off-center logo on blog posts. Legal pages now use the transparent CDN logo in the header and footer and load `sparklean-nav-logo.css`, which fixes their oversized header logo. All footers include `Bonded · Insured · Workers' Comp`. The Client App page keeps its brighter footer links.
 
 **Why Sparklean photo (2026-12-30):** The "How Sparklean remains accountable" section shows one uncropped team photo above the four steps (`.tl-ops--single`). The overlapping second photo was removed.
@@ -479,7 +481,7 @@ Two separate paths; **do not merge** and **do not double-submit**.
 
 | Path | Entry | Backend | Ads conversion |
 |------|--------|---------|----------------|
-| **Guided quote** | `/contact?quote=1#quote-intake` (also `&preset=recurringResidential` from residential/city CTAs). Opens overlay on load/refresh/new tab. Landmark `#quote-intake` + simple form remain if JS is delayed/off. | `POST /api/quote-submit` | Only after server returns `leadId` + `reportToken`, then `SparkleanAds.fireAndReportConversion` (exactly once per leadId) |
+| **Guided quote** | Clicking a quote CTA opens the intake on the current page. The contact page is not shown. `/contact?quote=1#quote-intake` (also `&preset=recurringResidential` from residential/city CTAs) still opens only the intake on load, refresh, or a new tab. Landmark `#quote-intake` + simple form remain if JS is delayed/off. | `POST /api/quote-submit` | Only after server returns `leadId` + `reportToken`, then `SparkleanAds.fireAndReportConversion` (exactly once per leadId) |
 | **Simple contact form** | Visible form on `/contact` (`#sparklean-contact-form`) | `POST /api/contact-submit` | Same gate: server `leadId` + `reportToken` → `fireAndReportConversion` |
 
 **Never** fire a Google Ads conversion from: loading `?quote=1`, opening the intake, viewing thank-you/`?sent=1`, or analytics events like `paid_quote_started`.

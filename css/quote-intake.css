@@ -29,7 +29,13 @@ body.sq-intake-open {
 .sq-intake__backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(8, 8, 8, 0.82);
+  background: #0a0a0a;
+}
+
+/* Quote links land on /contact only when the intake script cannot open in place.
+   While that intake is open, the contact form stays out of view. */
+body.sq-quote-intake-only > :not(.sq-intake):not(script):not(style):not(link) {
+  visibility: hidden !important;
 }
 
 .sq-intake__dialog {

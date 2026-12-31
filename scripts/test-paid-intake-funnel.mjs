@@ -54,6 +54,15 @@ assert(intakeSrc.includes("isPaidLandingQuery"), "paid landing detector present"
 assert(intakeSrc.includes("isSoftPaidLandingQuery"), "soft paid landing detector present");
 assert(intakeSrc.includes("isForcedQuoteQuery"), "forced quote detector present");
 assert(intakeSrc.includes("isQuoteOpenHref"), "durable quote href detector present");
+assert(
+  intakeSrc.includes("opens the intake on the current page"),
+  "quote CTA click opens intake without leaving the page"
+);
+assert(intakeSrc.includes("sq-quote-intake-only"), "contact quote landing hides the contact page");
+assert(
+  fs.readFileSync(path.join(root, "css/quote-intake.css"), "utf8").includes("background: #0a0a0a"),
+  "intake backdrop is solid so the page behind it is hidden"
+);
 assert(intakeSrc.includes("forceOpenDoneThisLoad"), "force-open is per page load (refresh may reopen)");
 assert(!intakeSrc.includes("sparklean_paid_force_open"), "sessionStorage once-per-session force-open removed");
 assert(intakeSrc.includes("QUOTE_OPEN_HREF"), "canonical quote open href constant present");
@@ -80,6 +89,7 @@ function makeWindow(url, ua, opts) {
   const dom = new JSDOM(
     `<!doctype html><html><body style="height:4000px">
       <a href="/contact" class="nav-btn" data-sparklean-intake>Get a Quote</a>
+      <a href="/contact?quote=1#quote-intake" class="btn-gold" data-sparklean-intake>Request Your Personalized Quote</a>
       <a href="tel:+12398883588" class="nav-phone">Call</a>
       <button type="button" class="sparklean-mcta__quote">Sticky Quote</button>
     </body></html>`,
@@ -416,6 +426,21 @@ await runPaidSubmitScenario("mobile 390", MOBILE_UA, 390);
     "phone_click tracked as analytics"
   );
   assert(w.conversions.length === 0, "phone_click is not a Google conversion");
+}
+
+// Quote CTA opens the intake on the current page
+{
+  const w = makeWindow("https://www.sparklean.co/why-sparklean", DESKTOP_UA);
+  await new Promise((r) => setTimeout(r, 40));
+  assert(!intakeOpen(w), "quote CTA: intake closed before click");
+  w.document.querySelector('a[href="/contact?quote=1#quote-intake"]').click();
+  await new Promise((r) => setTimeout(r, 15));
+  assert(intakeOpen(w), "quote CTA: intake opens on the current page");
+  assert(w.location.pathname === "/why-sparklean", `quote CTA: stayed on the page (got ${w.location.pathname})`);
+  assert(w.location.search === "", `quote CTA: did not add quote=1 (got ${w.location.search})`);
+  const st = w.SparkleanQuoteIntake._test.getState();
+  assert(st.paidMode === true, "quote CTA: five-question quote flow");
+  assert(w.conversions.length === 0, "quote CTA: opening is not a Google conversion");
 }
 
 // Organic honesty + click-only (no soft prompt)
