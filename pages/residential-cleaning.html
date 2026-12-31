@@ -222,31 +222,31 @@
  .intro .intro-text .guarantee { padding: 18px 16px; gap: 14px; align-items: flex-start; }
  .intro .guarantee-num { font-size: 2rem; }
 }
-/* Advantage section: readable rows beside the photo. */
-#accountability .sec-label-line { flex-shrink: 0; }
-#accountability .sec-label span { font-size: .68rem; letter-spacing: .2em; color: var(--gold-lt); }
-#accountability .why-text > p { font-family: var(--serif); font-size: clamp(1.05rem, 1.4vw, 1.2rem); line-height: 1.55; color: var(--white); max-width: 32em; margin: 20px 0 28px; }
-#accountability .why-points { max-width: 680px; border-bottom: 1px solid rgba(249,247,243,.08); }
-#accountability .why-pt { padding: 16px 0; border-color: rgba(249,247,243,.08); }
-#accountability .why-pt-icon { width: 38px; height: 38px; border-color: rgba(184,164,122,.35); }
-#accountability .why-pt-icon svg { width: 17px; height: 17px; }
-#accountability .why-pt-body strong { font-size: .72rem; letter-spacing: .12em; line-height: 1.55; margin-bottom: 6px; }
-#accountability .why-pt-body span { display: block; font-size: .9rem; font-weight: 400; line-height: 1.65; color: rgba(249,247,243,.78); }
+/* Advantage and process sections: readable rows beside the photo. */
+:is(#accountability, #process) .sec-label-line { flex-shrink: 0; }
+:is(#accountability, #process) .sec-label span { font-size: .68rem; letter-spacing: .2em; color: var(--gold-lt); }
+:is(#accountability, #process) .why-text > p { font-family: var(--serif); font-size: clamp(1.05rem, 1.4vw, 1.2rem); line-height: 1.55; color: var(--white); max-width: 32em; margin: 20px 0 28px; }
+:is(#accountability, #process) .why-points { max-width: 680px; border-bottom: 1px solid rgba(249,247,243,.08); }
+:is(#accountability, #process) .why-pt { padding: 16px 0; border-color: rgba(249,247,243,.08); }
+:is(#accountability, #process) .why-pt-icon { width: 38px; height: 38px; border-color: rgba(184,164,122,.35); }
+:is(#accountability, #process) .why-pt-icon svg { width: 17px; height: 17px; }
+:is(#accountability, #process) .why-pt-body strong { font-size: .72rem; letter-spacing: .12em; line-height: 1.55; margin-bottom: 6px; }
+:is(#accountability, #process) .why-pt-body span { display: block; font-size: .9rem; font-weight: 400; line-height: 1.65; color: rgba(249,247,243,.78); }
 @media (min-width: 1025px) {
- #accountability .why-img-wrap { align-self: center !important; }
+ :is(#accountability, #process) .why-img-wrap { align-self: center !important; }
 }
 @media (min-width: 2000px) {
- #accountability .sec-h { font-size: 3.6rem; }
- #accountability .why-text > p { font-size: 1.45rem; }
- #accountability .why-points { max-width: 800px; }
- #accountability .why-pt-body strong { font-size: .82rem; }
- #accountability .why-pt-body span { font-size: 1.05rem; }
+ :is(#accountability, #process) .sec-h { font-size: 3.6rem; }
+ :is(#accountability, #process) .why-text > p { font-size: 1.45rem; }
+ :is(#accountability, #process) .why-points { max-width: 800px; }
+ :is(#accountability, #process) .why-pt-body strong { font-size: .82rem; }
+ :is(#accountability, #process) .why-pt-body span { font-size: 1.05rem; }
 }
 @media (max-width: 640px) {
- #accountability .why-grid { gap: 32px !important; }
- #accountability .why-img-wrap img { height: auto !important; aspect-ratio: 3 / 2; }
- #accountability .sec-h { font-size: min(1.85rem, calc((100vw - 40px) / 11)) !important; }
- #accountability .why-pt { gap: 14px; }
+ :is(#accountability, #process) .why-grid { gap: 32px !important; }
+ :is(#accountability, #process) .why-img-wrap img { height: auto !important; aspect-ratio: 3 / 2; }
+ :is(#accountability, #process) .sec-h { font-size: min(1.85rem, calc((100vw - 40px) / 11)) !important; }
+ :is(#accountability, #process) .why-pt { gap: 14px; }
 }
 /* Hero copy: two-line headline and a longer paragraph that must stay readable over the photo. */
 #residential-hero.hero .hero-bg picture { display: block; width: 100%; height: 100%; }
@@ -1121,19 +1121,20 @@
 <span>How it works</span>
 </div>
 
-<h2 class="sec-h">From first call to a<br><em>finished visit</em></h2>
-<p>Tell us about your home. Sparklean coordinates the team, the schedule, and the standard.</p>
+<h2 class="sec-h">From first call to a<br><em>finished visit.</em></h2>
+<p>You tell us your standards once. Sparklean OS carries them through every room, every crew, and every visit.</p>
 <div class="why-points">
 <div class="why-pt">
 <div class="why-pt-icon">
 <svg viewBox="0 0 24 24">
-<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+<polyline points="9 22 9 12 15 12 15 22"/>
 </svg>
 </div>
 
 <div class="why-pt-body">
-<strong>1. Build your cleaning plan</strong>
-<span>Tell us about your home, priorities, and preferred schedule.</span>
+<strong>1. We map your home room by room</strong>
+<span>During your walkthrough, we build your property’s digital blueprint in Sparklean&nbsp;OS—capturing custom training videos, “Done looks like this” reference photos, product rules, and encrypted access instructions.</span>
 </div>
 
 </div>
@@ -1149,8 +1150,8 @@
 </div>
 
 <div class="why-pt-body">
-<strong>2. We coordinate the service</strong>
-<span>Sparklean manages scheduling, team communication, and service expectations.</span>
+<strong>2. Your crew executes the video standard</strong>
+<span>On job day, our uniformed employees follow your exact room-by-room checklists, individual room clocks, and video instructions—verified with GPS arrival and in-app completion photos.</span>
 </div>
 
 </div>
@@ -1158,13 +1159,14 @@
 <div class="why-pt">
 <div class="why-pt-icon">
 <svg viewBox="0 0 24 24">
-<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1.23h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.88a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>
+<rect x="5" y="2" width="14" height="20" rx="2"/>
+<polyline points="9 11 11 13 15 9"/>
 </svg>
 </div>
 
 <div class="why-pt-body">
-<strong>3. You stay informed</strong>
-<span>Receive clear updates, documented service history, and direct access to our office when you need assistance.</span>
+<strong>3. You watch live &amp; get certified proof</strong>
+<span>Follow the live service timer and room progress in your Sparklean Client App, message our office directly anytime, and receive your Sparklean Certified service report when the job is complete.</span>
 </div>
 
 </div>
