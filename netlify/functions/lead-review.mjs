@@ -65,6 +65,13 @@ input{font:inherit;padding:10px;width:100%;box-sizing:border-box;margin:8px 0 14
 
 const redirect = (to, extra = {}) => new Response(null, { status: 303, headers: headers({ Location: to, ...extra }) });
 
+/** Absolute, queryless review URL. Relative Location values can keep the original query and loop. */
+function reviewLocation(url, notice = "") {
+  const dest = new URL("/lead-review", url.origin);
+  if (notice && Object.hasOwn(NOTES, notice)) dest.searchParams.set("n", notice);
+  return dest.toString();
+}
+
 const refused = (status = 403) => page('<p>Request refused. <a href="/lead-review">Open the review list again</a>.</p>', status);
 
 /** Returns the session value, or "" when the visitor is not signed in. */
@@ -178,42 +185,42 @@ async function handle(request, context) {
       if (!(await loginAttemptAllowed(requestIp(request, context)))) return loginPage("Too many attempts. Please try again later.", 429);
       if (!timingSafeEqualString(hashToken((f.get("key") || "").trim()), hashToken(key))) return loginPage("That access key is not correct.", 401);
       const id = `${Date.now() + SESSION_MS}-${randomBytes(16).toString("hex")}`;
-      return redirect("/lead-review", { "Set-Cookie": cookie(signSession(id), SESSION_MS / 1000) });
+      return redirect(reviewLocation(url), { "Set-Cookie": cookie(signSession(id), SESSION_MS / 1000) });
     }
     const current = session(request);
     if (!current) return loginPage("Please sign in again.", 401);
     if (!timingSafeEqualString(f.get("token") || "", reviewActionToken(current))) return refused();
 
-    if (action === "logout") return redirect("/lead-review", { "Set-Cookie": cookie("", 0) });
-    if (action === "dismiss") return redirect(`/lead-review?n=${(await resolveHeld(f.get("id"), "dismissed")) ? "dismissed" : "gone"}`);
+    if (action === "logout") return redirect(reviewLocation(url), { "Set-Cookie": cookie("", 0) });
+    if (action === "dismiss") return redirect(reviewLocation(url, (await resolveHeld(f.get("id"), "dismissed")) ? "dismissed" : "gone"));
     if (action === "retry") {
       const r = await retryQueuedOfficeLead(f.get("id"));
-      return redirect(`/lead-review?n=${{ saved: "retried", failed: "retryfailed", off: "retryoff" }[r] || "gone"}`);
+      return redirect(reviewLocation(url, { saved: "retried", failed: "retryfailed", off: "retryoff" }[r] || "gone"));
     }
-    if (action === "discard") return redirect(`/lead-review?n=${(await removeQueuedOfficeLead(f.get("id"))) ? "dismissed" : "gone"}`);
+    if (action === "discard") return redirect(reviewLocation(url, (await removeQueuedOfficeLead(f.get("id"))) ? "dismissed" : "gone"));
     if (action === "release") {
       const claim = await resolveHeld(f.get("id"), "released");
-      if (!claim) return redirect("/lead-review?n=gone");
+      if (!claim) return redirect(reviewLocation(url, "gone"));
       const officeId = `review-${claim.item.id}`;
       const office = await deliverOfficeLead(officeId, claim.item.createdAt, claim.item.officeLead);
       try {
         await sendMail(withOfficeNotice(claim.item.mail, office));
       } catch {
         await markOfficeLeadEmailFailed(officeId, office);
-        if (officeHasLead(office)) return redirect(`/lead-review?n=${office.state === "saved" ? "officeonly" : "queuedonly"}`);
+        if (officeHasLead(office)) return redirect(reviewLocation(url, office.state === "saved" ? "officeonly" : "queuedonly"));
         await removeQueuedOfficeLead(officeId).catch(() => {});
         await claim.restore();
-        return redirect("/lead-review?n=failed");
+        return redirect(reviewLocation(url, "failed"));
       }
-      return redirect(`/lead-review?n=${office.state === "saved" ? "office" : office.state === "queued" ? "queued" : "released"}`);
+      return redirect(reviewLocation(url, office.state === "saved" ? "office" : office.state === "queued" ? "queued" : "released"));
     }
-    return redirect("/lead-review");
+    return redirect(reviewLocation(url));
   }
 
   if (request.method !== "GET") return new Response(null, { status: 405, headers: headers() });
   // Only a known notice may appear in the address. Anything else, such as a pasted key, is dropped.
   if ([...url.searchParams.keys()].some((k) => k !== "n") || (url.searchParams.has("n") && !Object.hasOwn(NOTES, url.searchParams.get("n")))) {
-    return redirect("/lead-review");
+    return redirect(reviewLocation(url));
   }
   const current = session(request);
   if (!current) return loginPage();

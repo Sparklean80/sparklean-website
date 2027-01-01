@@ -447,11 +447,19 @@ const KEY = process.env.SPARKLEAN_REVIEW_KEY;
 const send = (form, { cookie = "", headers = { origin: "https://www.sparklean.co" }, query = "" } = {}) =>
   review(new Request("https://www.sparklean.co/lead-review" + query, { method: "POST", headers: { cookie, ...headers }, body: new URLSearchParams(form).toString() }), { ip: "9.9.9.9" });
 const get = (cookie = "", query = "") => review(new Request("https://www.sparklean.co/lead-review" + query, { headers: { cookie } }), { ip: "9.9.9.9" });
+const cleanReviewLocation = (loc) => {
+  try {
+    const u = new URL(loc, "https://www.sparklean.co");
+    return u.origin === "https://www.sparklean.co" && u.pathname === "/lead-review" && u.search === "";
+  } catch {
+    return false;
+  }
+};
 const signIn = async () => {
   const res = await send({ action: "login", key: KEY });
   const set = res.headers.get("set-cookie");
   assert.match(set, /HttpOnly; Secure; SameSite=Strict/);
-  assert.ok(!set.includes(KEY) && res.headers.get("location") === "/lead-review");
+  assert.ok(!set.includes(KEY) && cleanReviewLocation(res.headers.get("location")));
   return set.split(";")[0];
 };
 const cookie = await signIn();
@@ -505,8 +513,16 @@ for (const c of ["", expired, forged, "sl_review=" + KEY]) {
 }
 const pasted = await get("", "?key=" + KEY);
 assert.equal(pasted.status, 303);
-assert.equal(pasted.headers.get("location"), "/lead-review");
-assert.equal((await get("", "?n=" + KEY)).headers.get("location"), "/lead-review");
+assert.ok(cleanReviewLocation(pasted.headers.get("location")));
+assert.ok(!String(pasted.headers.get("location") || "").includes(KEY));
+assert.ok(cleanReviewLocation((await get("", "?n=" + KEY)).headers.get("location")));
+for (const query of ["?foo=bar", "?utm_source=newsletter&utm_medium=email", "?gclid=abc123", "?n=released&foo=bar"]) {
+  const stray = await get("", query);
+  assert.equal(stray.status, 303, query);
+  assert.ok(cleanReviewLocation(stray.headers.get("location")), query);
+}
+assert.equal((await get("")).status, 200);
+assert.equal((await get("", "?n=released")).status, 200);
 assert.equal((await send({ action: "login" }, { query: "?key=" + KEY })).status, 403);
 for (const method of ["PUT", "PATCH", "DELETE"]) {
   assert.equal((await review(new Request("https://www.sparklean.co/lead-review", { method, headers: { cookie } }), {})).status, 405);
