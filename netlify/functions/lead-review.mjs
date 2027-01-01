@@ -35,10 +35,11 @@ function headers(extra = {}) {
   };
 }
 
-function page(inner, status = 200) {
+function page(inner, status = 200, cleanPath = "") {
   const nonce = randomBytes(12).toString("base64");
+  const cleaner = cleanPath ? `<script nonce="${nonce}">history.replaceState(null,"",${JSON.stringify(cleanPath)});</script>` : "";
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Review list · Sparklean</title>
-<style nonce="${nonce}">
+${cleaner}<style nonce="${nonce}">
 body{margin:0;background:#121110;color:#f4f0e8;font:16px/1.55 system-ui,sans-serif}
 main{max-width:760px;margin:0 auto;padding:32px 18px 60px}
 h1{font:400 28px Georgia,serif;color:#d4bf96;margin:0 0 8px}
@@ -58,18 +59,29 @@ input{font:inherit;padding:10px;width:100%;box-sizing:border-box;margin:8px 0 14
     status,
     headers: headers({
       "Content-Type": "text/html; charset=utf-8",
-      "Content-Security-Policy": `default-src 'none'; style-src 'nonce-${nonce}'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
+      "Content-Security-Policy": `default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
     }),
   });
 }
 
 const redirect = (to, extra = {}) => new Response(null, { status: 303, headers: headers({ Location: to, ...extra }) });
 
-/** Absolute, queryless review URL. Relative Location values can keep the original query and loop. */
+/** Absolute review URL. Relative Location values can keep the original query and loop. */
 function reviewLocation(url, notice = "") {
   const dest = new URL("/lead-review", url.origin);
   if (notice && Object.hasOwn(NOTES, notice)) dest.searchParams.set("n", notice);
   return dest.toString();
+}
+
+/** Clean path for the address bar. Extra query keys are ignored; a live redirect would keep them and loop. */
+function cleanReviewPath(searchParams) {
+  const keys = [...searchParams.keys()];
+  if (!keys.length) return "";
+  const notices = searchParams.getAll("n");
+  const notice = notices.length === 1 ? notices[0] : "";
+  if (keys.length === 1 && keys[0] === "n" && Object.hasOwn(NOTES, notice)) return "";
+  if (Object.hasOwn(NOTES, notice) && notices.length === 1) return `/lead-review?n=${notice}`;
+  return "/lead-review";
 }
 
 const refused = (status = 403) => page('<p>Request refused. <a href="/lead-review">Open the review list again</a>.</p>', status);
@@ -99,13 +111,14 @@ const actionForm = (cls, token, inner) =>
 
 const cookie = (value, maxAge) => `${COOKIE}=${value}; Path=/lead-review; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
 
-function loginPage(msg = "", status = 200) {
+function loginPage(msg = "", status = 200, cleanPath = "") {
   return page(
     `<h1>Review list</h1>${msg ? `<p class="note" role="alert">${esc(msg)}</p>` : ""}
 <form method="post" action="/lead-review"><input type="hidden" name="action" value="login">
 <label for="key">Access key</label><input id="key" name="key" type="password" autocomplete="current-password" required>
 <button class="primary">Open review list</button></form>`,
-    status
+    status,
+    cleanPath
   );
 }
 
@@ -218,22 +231,21 @@ async function handle(request, context) {
   }
 
   if (request.method !== "GET") return new Response(null, { status: 405, headers: headers() });
-  // Only a known notice may appear in the address. Anything else, such as a pasted key, is dropped.
-  if ([...url.searchParams.keys()].some((k) => k !== "n") || (url.searchParams.has("n") && !Object.hasOwn(NOTES, url.searchParams.get("n")))) {
-    return redirect(reviewLocation(url));
-  }
+  // Extra query keys are ignored. Redirecting them reattaches the original query on this host and loops.
+  const cleanPath = cleanReviewPath(url.searchParams);
   const current = session(request);
-  if (!current) return loginPage();
+  if (!current) return loginPage("", 200, cleanPath);
   const token = reviewActionToken(current);
 
   const items = await listHeld();
   const queued = await listQueuedOfficeLeads().catch(() => []);
-  const note = Object.hasOwn(NOTES, url.searchParams.get("n") || "") ? NOTES[url.searchParams.get("n")] : "";
+  const notice = url.searchParams.getAll("n").length === 1 ? url.searchParams.get("n") : "";
+  const note = Object.hasOwn(NOTES, notice || "") ? NOTES[notice] : "";
   return page(`<h1>Review list</h1>
 <p class="muted">These form submissions were held for a second look. They were not emailed and did not count as ad conversions. Messages are deleted after 30 days.</p>
 ${note ? `<p class="note" role="status">${esc(note)}</p>` : ""}
 ${queuedSection(queued, token)}${items.length ? items.map((d) => card(d, token)).join("") : "<p>Nothing is waiting for review.</p>"}
-${actionForm("", token, '<button name="action" value="logout">Sign out</button>')}`);
+${actionForm("", token, '<button name="action" value="logout">Sign out</button>')}`, 200, cleanPath);
 }
 
 export const config = { path: "/lead-review" };

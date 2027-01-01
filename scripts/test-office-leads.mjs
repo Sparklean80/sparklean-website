@@ -512,17 +512,25 @@ for (const c of ["", expired, forged, "sl_review=" + KEY]) {
   assert.ok(html.includes("Access key") && !html.includes("Jane Smith") && !html.includes('name="token"'));
 }
 const pasted = await get("", "?key=" + KEY);
-assert.equal(pasted.status, 303);
-assert.ok(cleanReviewLocation(pasted.headers.get("location")));
-assert.ok(!String(pasted.headers.get("location") || "").includes(KEY));
-assert.ok(cleanReviewLocation((await get("", "?n=" + KEY)).headers.get("location")));
-for (const query of ["?foo=bar", "?utm_source=newsletter&utm_medium=email", "?gclid=abc123", "?n=released&foo=bar"]) {
+assert.equal(pasted.status, 200);
+const pastedHtml = await pasted.text();
+assert.ok(pastedHtml.includes("Access key") && pastedHtml.includes('history.replaceState(null,"","/lead-review")'));
+assert.ok(!pastedHtml.includes(KEY));
+const unknownNotice = await get("", "?n=" + KEY);
+assert.equal(unknownNotice.status, 200);
+assert.ok((await unknownNotice.text()).includes('history.replaceState(null,"","/lead-review")'));
+for (const query of ["?foo=bar", "?utm_source=newsletter&utm_medium=email", "?gclid=abc123"]) {
   const stray = await get("", query);
-  assert.equal(stray.status, 303, query);
-  assert.ok(cleanReviewLocation(stray.headers.get("location")), query);
+  assert.equal(stray.status, 200, query);
+  const html = await stray.text();
+  assert.ok(html.includes("Access key") && html.includes('history.replaceState(null,"","/lead-review")'), query);
 }
+const mixed = await get("", "?n=released&foo=bar");
+assert.equal(mixed.status, 200);
+assert.ok((await mixed.text()).includes('history.replaceState(null,"","/lead-review?n=released")'));
 assert.equal((await get("")).status, 200);
 assert.equal((await get("", "?n=released")).status, 200);
+assert.ok(!(await (await get("")).text()).includes("history.replaceState"));
 assert.equal((await send({ action: "login" }, { query: "?key=" + KEY })).status, 403);
 for (const method of ["PUT", "PATCH", "DELETE"]) {
   assert.equal((await review(new Request("https://www.sparklean.co/lead-review", { method, headers: { cookie } }), {})).status, 405);
